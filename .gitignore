@@ -1,0 +1,7 @@
+cache/
+library.json
+library.json.bak
+*.corrupt
+config.toml
+.godot/
+build/

@@ -137,3 +137,44 @@ func test_view_hidden_on_system_blade() -> void:
 	var m := _main_with([_game("a", Game.PLATFORM_360)])
 	m.go_to_blade(1, false)
 	assert_false(m.view.visible)
+
+
+func test_options_opens_and_blocks_dashboard_input() -> void:
+	var m := _main_with([_game("a", Game.PLATFORM_360), _game("b", Game.PLATFORM_360)])
+	await _press("options")
+	assert_true(m.options.visible)
+	await _press("move_right")
+	assert_eq(m.view.row.selected_index, 0)
+	await _press("back")
+	assert_false(m.options.visible)
+
+
+func test_hide_from_options_updates_blades_and_saves() -> void:
+	var m := _main_with([_game("a", Game.PLATFORM_360), _game("p", Game.PLATFORM_PS3)])
+	m.options.open_for(m.library.games["p"])
+	m.options._on_item("Hide")
+	assert_eq(Array(m.blade_names()), [Game.PLATFORM_360, "System"])
+	assert_true(Library.load_from(Paths.library_path()).games["p"].hidden)
+
+
+func test_error_card_shown_for_launch_error() -> void:
+	var g := _game("bad", Game.PLATFORM_RETRO)
+	g.system = "ps2"
+	var m := _main_with([g])
+	m.launch(m.library.games["bad"])
+	assert_true(m.error_card.visible)
+	assert_string_contains(m.error_card.message_text(), "File not found")
+
+
+func test_recovered_library_shows_notice() -> void:
+	var lib := Library.new()
+	lib.games["a"] = _game("a", Game.PLATFORM_360)
+	lib.save_to(Paths.library_path())
+	lib.save_to(Paths.library_path())
+	var f := FileAccess.open(Paths.library_path(), FileAccess.WRITE)
+	f.store_string("{broken")
+	f.close()
+	var m: Main = load("res://src/ui/main.tscn").instantiate()
+	add_child_autofree(m)
+	assert_true(m.error_card.visible)
+	assert_eq(m.error_card.message_text(), "Your library was restored from a backup.")

@@ -22,6 +22,9 @@ var client: IgdbClient
 var fetcher: Fetcher
 var sounds: UiSounds
 var view: GameView
+var options: OptionsMenu
+var fix_match: FixMatch
+var error_card: ErrorCard
 var current_blade := 0
 
 var _blades: Array[Blade] = []
@@ -73,6 +76,22 @@ func _ready() -> void:
 	view.row.activated.connect(launch)
 	add_child(view)
 
+	options = OptionsMenu.new()
+	fix_match = FixMatch.new()
+	fix_match.client = client
+	error_card = ErrorCard.new()
+	for modal in [options, fix_match, error_card]:
+		add_child(modal)
+	options.changed.connect(_on_game_changed)
+	options.removed.connect(func(g: Game):
+		library.remove(g.id)
+		_on_game_changed(g))
+	options.fix_match_requested.connect(func(g: Game): fix_match.open_for(g))
+	fix_match.picked.connect(func(g: Game, igdb_id: int):
+		fetcher.refetch(g, igdb_id)
+		library.save_to(Paths.library_path())
+		fetcher.run())
+
 	if DisplayServer.get_name() != "headless":
 		get_window().mode = window_mode_for(OS.get_cmdline_user_args(), config.fullscreen)
 	resized.connect(func(): _layout(false))
@@ -80,6 +99,8 @@ func _ready() -> void:
 	for g in library.games.values():
 		fetcher.enqueue(g)
 	fetcher.run()
+	if library.recovered:
+		show_error("Library restored", "Your library was restored from a backup.", "")
 	_maybe_screenshot()
 
 
@@ -200,9 +221,18 @@ func _restore_window() -> void:
 	win.grab_focus()
 
 
-## Shown as an error card (Task 14); until then logged.
 func show_error(title: String, message: String, log_tail: String) -> void:
-	push_warning("%s: %s\n%s" % [title, message, log_tail])
+	error_card.show_error(title, message, log_tail)
+
+
+## A game was edited, hidden or removed: save and redraw.
+func _on_game_changed(_game: Game) -> void:
+	library.save_to(Paths.library_path())
+	rebuild_blades()
+
+
+func modal_open() -> bool:
+	return options.visible or fix_match.visible or error_card.visible
 
 
 ## Fills a blade's content. Extended by later tasks (case row, System).
@@ -252,7 +282,13 @@ func _layout(animate: bool) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("blade_next"):
+	if modal_open():
+		return
+	if view.visible and event.is_action_pressed("options"):
+		var g := view.row.selected_game()
+		if g:
+			options.open_for(g)
+	elif event.is_action_pressed("blade_next"):
 		go_to_blade(current_blade + 1)
 	elif event.is_action_pressed("blade_prev"):
 		go_to_blade(current_blade - 1)

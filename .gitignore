@@ -5,3 +5,4 @@ library.json.bak
 config.toml
 .godot/
 build/
+.superpowers/

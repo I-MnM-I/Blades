@@ -1,0 +1,42 @@
+# Blades settings. Copy this file to config.toml (next to run.sh) or change settings in the
+# System blade, which writes config.toml for you. config.toml is never committed.
+
+[folders]
+# Folders whose subfolders are games (a recomp.toml, play.sh, run.sh or run-*.sh inside).
+game_roots = ["~/Documents/Apps-Games", "~/Games"]
+# Folders searched for ROM and disc files (Switch, Wii, PSP, DS, retro systems).
+rom_roots = ["~/Emulation"]
+
+[igdb]
+# Free keys from a Twitch developer app: https://api-docs.igdb.com/#getting-started
+client_id = ""
+client_secret = ""
+
+[ui]
+fullscreen = false
+# "hide" minimises Blades while a game runs, "stay" leaves it open behind the game.
+on_launch = "hide"
+show_hidden = false
+volume = 0.6
+
+[retroarch]
+core_dir = "~/.var/app/org.libretro.RetroArch/config/retroarch/cores"
+
+[emulators]
+# Command per system. {path} is the game file, {core_dir} the RetroArch core folder.
+# An empty command means "not set up": the game shows an error asking you to choose one.
+switch = "flatpak run dev.eden_emu.eden -g {path}"
+switch_alt = "flatpak run io.github.ryubing.Ryujinx {path}"
+wii = "flatpak run org.DolphinEmu.dolphin-emu -b -e {path}"
+gamecube = "flatpak run org.DolphinEmu.dolphin-emu -b -e {path}"
+psp = "flatpak run org.ppsspp.PPSSPP {path}"
+ds = "flatpak run net.kuribo64.melonDS {path}"
+ps2 = ""
+ps1 = ""
+snes = "flatpak run org.libretro.RetroArch -L {core_dir}/snes9x_libretro.so {path}"
+gba = "flatpak run org.libretro.RetroArch -L {core_dir}/mgba_libretro.so {path}"
+gb = "flatpak run org.libretro.RetroArch -L {core_dir}/gambatte_libretro.so {path}"
+gbc = "flatpak run org.libretro.RetroArch -L {core_dir}/gambatte_libretro.so {path}"
+n64 = "flatpak run org.libretro.RetroArch -L {core_dir}/mupen64plus_next_libretro.so {path}"
+nes = "flatpak run org.libretro.RetroArch -L {core_dir}/nestopia_libretro.so {path}"
+genesis = "flatpak run org.libretro.RetroArch -L {core_dir}/genesis_plus_gx_libretro.so {path}"

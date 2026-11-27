@@ -49,3 +49,8 @@ func test_bad_input_returns_empty() -> void:
 	assert_eq_deep(TomlLite.parse("key = "), {})
 	assert_eq_deep(TomlLite.parse("[unclosed\nk = 1"), {})
 	assert_eq_deep(TomlLite.parse("just words"), {})
+
+
+func test_hex_octal_binary_and_underscore_ints() -> void:
+	var d := TomlLite.parse("a = 0x820A0000\nb = 0o17\nc = 0b101\nd = 1_000\n")
+	assert_eq_deep(d, {"a": 0x820A0000, "b": 15, "c": 5, "d": 1000})

@@ -104,3 +104,17 @@ func test_folder_name_with_colon() -> void:
 	var g: Game = FolderScanner.scan(base)[0]
 	assert_eq(g.title, "Minecraft: Story Mode")
 	assert_eq(g.launch["cmd"], base + "/MC: Story Mode/run-mcsm.sh")
+
+
+func test_excluded_folder_skipped() -> void:
+	FakeTree.make(base, {"Blades/run.sh": "", "Game/play.sh": ""})
+	var games := FolderScanner.scan(base, PackedStringArray([base + "/Blades"]))
+	assert_eq(games.size(), 1)
+	assert_eq(games[0].title, "Game")
+
+
+func test_blades_project_folder_skipped_by_marker() -> void:
+	FakeTree.make(base, {"Launcher/run.sh": "", "Launcher/project.godot": "[application]\nconfig/name=\"Blades\"\n", "Other/run.sh": "", "Other/project.godot": "config/name=\"My Game\"\n"})
+	var games := FolderScanner.scan(base)
+	assert_eq(games.size(), 1)
+	assert_eq(games[0].title, "Other")

@@ -174,3 +174,13 @@ func test_rescan_uses_config_roots() -> void:
 	var lib := Library.new()
 	lib.rescan(c)
 	assert_eq(lib.games.size(), 2)
+
+
+func test_rescan_never_lists_blades_itself() -> void:
+	var c := Config.new()
+	c.game_roots = PackedStringArray([ProjectSettings.globalize_path("res://").trim_suffix("/").get_base_dir()])
+	c.rom_roots = PackedStringArray()
+	var lib := Library.new()
+	lib.rescan(c)
+	for g in lib.games.values():
+		assert_ne(g.source_path, ProjectSettings.globalize_path("res://").trim_suffix("/"))

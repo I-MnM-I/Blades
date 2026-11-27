@@ -15,10 +15,11 @@ const BY_EXT := {
 	"gba": "gba", "gb": "gb", "gbc": "gbc",
 	"n64": "n64", "z64": "n64",
 	"nes": "nes",
-	"md": "genesis", "gen": "genesis",
+	"gen": "genesis", "smd": "genesis",
 }
-## Extensions whose system depends on the folder they're in.
-const BY_FOLDER_EXT := ["iso", "cso", "chd"]
+## Extensions whose system depends on the folder they're in. ".md" is also Markdown, so it only
+## counts inside a Genesis/Mega Drive folder.
+const BY_FOLDER_EXT := ["iso", "cso", "chd", "md"]
 
 
 static func scan(root: String) -> Array[Game]:
@@ -39,11 +40,13 @@ static func system_for(path: String) -> String:
 			var s := _system_from_folder(part, ext)
 			if s != "":
 				return s
-		return "unknown_iso" if ext in ["iso", "cso"] else ""
+		return "unknown_iso" if ext in ["iso", "cso"] else ""  # .chd/.md outside a known folder: not a game
 	return ""
 
 
 static func _system_from_folder(folder: String, ext: String) -> String:
+	if ext == "md":
+		return "genesis" if ("genesis" in folder or "megadrive" in folder or "mega drive" in folder) else ""
 	if ext == "chd":
 		return "ps1" if ("ps1" in folder or "psx" in folder) else ""
 	if "psp" in folder:

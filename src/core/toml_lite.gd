@@ -88,8 +88,25 @@ static func _parse_value(s: String) -> Array:
 		return [true, false]
 	if s.begins_with("["):
 		return _parse_array(s)
-	if s.is_valid_int():
-		return [true, s.to_int()]
+	var digits := s.replace("_", "")
+	if digits.length() > 2 and digits[0] == "0" and digits[1] in "xob":
+		var body := digits.substr(2)
+		match digits[1]:
+			"x":
+				if body.is_valid_hex_number():
+					return [true, body.hex_to_int()]
+			"b":
+				if RegEx.create_from_string("^[01]+$").search(body):
+					return [true, body.bin_to_int()]
+			"o":
+				if RegEx.create_from_string("^[0-7]+$").search(body):
+					var n := 0
+					for c in body:
+						n = n * 8 + int(c)
+					return [true, n]
+		return [false, null]
+	if digits.is_valid_int():
+		return [true, digits.to_int()]
 	if s.is_valid_float():
 		return [true, s.to_float()]
 	return [false, null]

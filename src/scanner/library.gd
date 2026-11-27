@@ -57,8 +57,9 @@ func merge_scan(found: Array[Game]) -> void:
 
 func rescan(config: Config) -> void:
 	var found: Array[Game] = []
+	var own := PackedStringArray([ProjectSettings.globalize_path("res://").trim_suffix("/")])
 	for root in config.game_roots:
-		found.append_array(FolderScanner.scan(Paths.expand(root)))
+		found.append_array(FolderScanner.scan(Paths.expand(root), own))
 	for root in config.rom_roots:
 		found.append_array(RomScanner.scan(Paths.expand(root)))
 	merge_scan(found)

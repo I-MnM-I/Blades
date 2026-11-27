@@ -6,16 +6,18 @@ class_name FolderScanner
 const SKIP_SCRIPT_WORDS := ["renderdoc", "debug", "test"]
 
 
-static func scan(root: String) -> Array[Game]:
+## `exclude` lists folders that are never games (Blades' own folder).
+static func scan(root: String, exclude := PackedStringArray()) -> Array[Game]:
 	var games: Array[Game] = []
 	if not DirAccess.dir_exists_absolute(root):
 		return games
 	var names := Array(DirAccess.get_directories_at(root))
 	names.sort()
 	for name in names:
-		if name.begins_with("."):
+		var folder: String = root.trim_suffix("/") + "/" + name
+		if name.begins_with(".") or folder in exclude or is_blades_folder(folder):
 			continue
-		var g := scan_folder(root.trim_suffix("/") + "/" + name)
+		var g := scan_folder(folder)
 		if g != null:
 			games.append(g)
 	return games
@@ -55,6 +57,12 @@ static func scan_folder(folder: String) -> Game:
 	if g.launch.is_empty():
 		return null
 	return g
+
+
+## True for a copy of Blades itself (paths can't be compared reliably: /home vs /var/home).
+static func is_blades_folder(folder: String) -> bool:
+	var p := folder + "/project.godot"
+	return FileAccess.file_exists(p) and "config/name=\"Blades\"" in FileAccess.get_file_as_string(p)
 
 
 static func _find_script(folder: String) -> String:

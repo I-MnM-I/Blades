@@ -92,3 +92,8 @@ func test_many_ncas_skipped_single_nca_kept() -> void:
 
 func test_missing_root_empty() -> void:
 	assert_eq(RomScanner.scan(base + "/nope").size(), 0)
+
+
+func test_markdown_is_not_a_genesis_rom() -> void:
+	FakeTree.make(base, {"AnyPS5/docs/README.md": "# hi", "AnyPS5/INPUT_MAPPING.md": "x", "Genesis/Sonic.md": "x", "MegaDrive/Streets.md": "x"})
+	assert_eq(_titles(RomScanner.scan(base)), ["Sonic", "Streets"])

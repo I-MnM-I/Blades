@@ -1,0 +1,9 @@
+[
+  {"id": 901, "name": "LEGO Batman 2: DC Super Heroes - Collector Pack", "summary": "Sample bundle text.", "platforms": [12]},
+  {"id": 900, "name": "LEGO Batman 2: DC Super Heroes", "summary": "Sample summary written for tests.",
+   "first_release_date": 1340323200, "cover": {"id": 5, "image_id": "co1abc"}, "platforms": [12, 9],
+   "involved_companies": [
+     {"id": 1, "developer": true, "publisher": false, "company": {"id": 10, "name": "Sample Dev Studio"}},
+     {"id": 2, "developer": false, "publisher": true, "company": {"id": 11, "name": "Sample Publisher"}}
+   ]}
+]

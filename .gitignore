@@ -6,3 +6,6 @@ config.toml
 .godot/
 build/
 .superpowers/
+config.toml.*
+library.json.*
+*.tmp

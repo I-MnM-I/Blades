@@ -92,3 +92,9 @@ func test_rescan_reports_count() -> void:
 	blade.rescan()
 	assert_eq(rescans, 1)
 	assert_eq(blade.status_text(), "Found 7 games")
+
+
+func test_unchanged_fields_do_not_save() -> void:
+	blade.set_igdb("", "")
+	blade.set_emulator("psp", config.emulators["psp"])
+	assert_false(FileAccess.file_exists(Paths.config_path()))

@@ -190,3 +190,46 @@ func test_system_blade_has_settings_and_rescan_works() -> void:
 	assert_eq(sys.status_text(), "Found 1 game")
 	await wait_physics_frames(2)
 	assert_eq(Array(m.blade_names()), [Game.PLATFORM_PC, "System"])
+
+
+func _stick(value: float) -> void:
+	var ev := InputEventJoypadMotion.new()
+	ev.axis = JOY_AXIS_LEFT_X
+	ev.axis_value = value
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+	await wait_physics_frames(1)
+
+
+func test_stick_push_moves_once_per_push() -> void:
+	var m := _main_with([_game("a", Game.PLATFORM_360), _game("b", Game.PLATFORM_360), _game("c", Game.PLATFORM_360), _game("d", Game.PLATFORM_360)])
+	for v in [0.6, 0.8, 0.9, 1.0, 0.95]:
+		await _stick(v)
+	assert_eq(m.view.row.selected_index, 1)
+	await _stick(0.0)
+	await _stick(0.9)
+	assert_eq(m.view.row.selected_index, 2)
+
+
+func test_input_ignored_while_game_runs() -> void:
+	var g := _game("run", Game.PLATFORM_360)
+	g.overrides["launch"] = "sleep 0.5"
+	var m := _main_with([g, _game("p", Game.PLATFORM_PS3)])
+	m.runner.sandboxed = false
+	m.launch(m.library.games["run"])
+	assert_true(m.runner.is_running())
+	await _press("blade_next")
+	await _press("options")
+	assert_eq(m.current_blade, 0)
+	assert_false(m.options.visible)
+	await wait_for_signal(m.runner.game_finished, 5)
+
+
+func test_input_ignored_when_window_unfocused() -> void:
+	var m := _main_with([_game("a", Game.PLATFORM_360), _game("p", Game.PLATFORM_PS3)])
+	m.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	await _press("blade_next")
+	assert_eq(m.current_blade, 0)
+	m.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	await _press("blade_next")
+	assert_eq(m.current_blade, 1)

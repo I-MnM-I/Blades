@@ -75,6 +75,8 @@ func set_volume(v: float) -> void:
 
 
 func set_igdb(id: String, secret: String) -> void:
+	if id.strip_edges() == config.igdb_client_id and secret.strip_edges() == config.igdb_client_secret:
+		return  # moving focus through the fields must not rewrite the file
 	config.igdb_client_id = id.strip_edges()
 	config.igdb_client_secret = secret.strip_edges()
 	_save()
@@ -94,6 +96,8 @@ func set_switch_emulator(name: String) -> void:
 
 
 func set_emulator(system: String, command: String) -> void:
+	if str(config.emulators.get(system, "")) == command.strip_edges():
+		return
 	config.emulators[system] = command.strip_edges()
 	_save()
 

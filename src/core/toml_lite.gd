@@ -52,7 +52,7 @@ static func dump(data: Dictionary) -> String:
 # --- parsing helpers ---
 
 static func _fail(line_no: int, raw: String) -> Dictionary:
-	push_warning("TomlLite: unsupported or invalid line %d: %s" % [line_no, raw])
+	push_warning("TomlLite: unsupported or invalid TOML on line %d" % line_no)  # never print the line: it may hold a secret
 	return {}
 
 

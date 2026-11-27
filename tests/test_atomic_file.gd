@@ -64,3 +64,11 @@ func test_paths_expand_and_override() -> void:
 	assert_eq(Paths.data_dir(), dir)
 	assert_eq(Paths.cache_dir("abc"), dir + "/cache/abc")
 	Paths.override_dir = ""
+
+
+func test_bad_main_file_never_replaces_good_backup() -> void:
+	_write_raw(path, "{bad")
+	_write_raw(path + ".bak", "{\"good\": 1}")
+	AtomicFile.save_json(path, {"new": 2})
+	assert_eq_deep(JSON.parse_string(FileAccess.get_file_as_string(path + ".bak")), {"good": 1.0})
+	assert_eq_deep(AtomicFile.load_json(path), {"new": 2.0})

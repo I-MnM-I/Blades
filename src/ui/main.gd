@@ -30,6 +30,8 @@ var current_blade := 0
 var _blades: Array[Blade] = []
 var _blade_layer := Control.new()
 var _tween: Tween
+var _focused := true
+var _stick_dir := 0
 
 
 static func window_mode_for(args: PackedStringArray, config_fullscreen: bool) -> int:
@@ -197,11 +199,13 @@ func launch(game: Game) -> void:
 
 func _on_game_started(_game: Game) -> void:
 	sounds.play("launch")
+	_update_modal_input()
 	if config.on_launch == "hide" and DisplayServer.get_name() != "headless":
 		get_window().mode = Window.MODE_MINIMIZED
 
 
 func _on_game_ended(_game: Game) -> void:
+	_update_modal_input()
 	_restore_window()
 	library.save_to(Paths.library_path())
 	if Array(blade_names()) != _blades.map(func(b): return b.title):
@@ -307,8 +311,41 @@ func _layout(animate: bool) -> void:
 			b.modulate.a = 1.0
 
 
+## While a game runs or Blades isn't focused, controller input belongs to the game: ignore it.
+func input_blocked() -> bool:
+	return not _focused or (runner != null and runner.is_running())
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_focused = false
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_focused = true
+	else:
+		return
+	_update_modal_input()
+
+
+func _update_modal_input() -> void:
+	for m in [options, fix_match, error_card]:
+		if m:
+			m.set_process_input(not input_blocked())
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if modal_open():
+	if input_blocked() or modal_open():
+		return
+	if event is InputEventJoypadMotion and event.axis == JOY_AXIS_LEFT_X:
+		# One move per push of the stick, not one per motion event.
+		var dir := 0
+		if event.axis_value > 0.5:
+			dir = 1
+		elif event.axis_value < -0.5:
+			dir = -1
+		if dir != 0 and dir != _stick_dir and view.visible:
+			_move(dir)
+		_stick_dir = dir
+		get_viewport().set_input_as_handled()
 		return
 	if view.visible and event.is_action_pressed("options"):
 		var g := view.row.selected_game()

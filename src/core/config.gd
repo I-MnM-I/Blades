@@ -44,6 +44,11 @@ static func load_from(path: String) -> Config:
 	if text == null:
 		return c
 	var d := TomlLite.parse(text)
+	if d.is_empty() and _has_content(text):
+		# Unreadable: keep it as .corrupt for the user and fall back to the backup.
+		DirAccess.rename_absolute(path, path + ".corrupt")
+		var bak = AtomicFile.load_text(path + ".bak")
+		d = TomlLite.parse(bak) if bak != null else {}
 	var folders: Dictionary = _table(d, "folders")
 	var igdb: Dictionary = _table(d, "igdb")
 	var ui: Dictionary = _table(d, "ui")
@@ -78,6 +83,14 @@ func to_toml() -> String:
 		"retroarch": {"core_dir": retroarch_core_dir},
 		"emulators": emulators,
 	})
+
+
+static func _has_content(text: String) -> bool:
+	for line in text.split("\n"):
+		var l := line.strip_edges()
+		if l != "" and not l.begins_with("#"):
+			return true
+	return false
 
 
 static func _table(d: Dictionary, key: String) -> Dictionary:

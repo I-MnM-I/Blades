@@ -81,3 +81,14 @@ func test_example_file_matches_defaults() -> void:
 	var c := Config.load_from(example)
 	assert_eq_deep(c.emulators, Config.new().emulators)
 	assert_eq(c.igdb_client_id, "")
+
+
+func test_unparseable_config_uses_backup_and_keeps_corrupt_copy() -> void:
+	var good := Config.new()
+	good.igdb_client_id = "keep-me"
+	good.save_to(path)
+	good.save_to(path)
+	_write("[ui]\nroots = [\n\"multi-line\"\n]\n")
+	var c := Config.load_from(path)
+	assert_eq(c.igdb_client_id, "keep-me")
+	assert_true(FileAccess.file_exists(path + ".corrupt"))

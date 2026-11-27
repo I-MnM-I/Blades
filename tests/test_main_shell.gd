@@ -1,0 +1,108 @@
+extends GutTest
+## Dashboard shell tests. Each test gets its own data dir with an empty-roots config, so the real
+## game folders are never scanned.
+
+var base := ""
+
+
+func before_each() -> void:
+	base = FakeTree.temp_base("main")
+	FakeTree.remove(base)
+	DirAccess.make_dir_recursive_absolute(base)
+	Paths.override_dir = base
+	var c := Config.new()
+	c.game_roots = PackedStringArray()
+	c.rom_roots = PackedStringArray()
+	c.save_to(Paths.config_path())
+
+
+func after_each() -> void:
+	FakeTree.remove(base)
+	Paths.override_dir = ""
+
+
+func _game(id: String, platform: String, played := 0, hidden := false) -> Game:
+	var g := Game.new()
+	g.id = id
+	g.title = id
+	g.platform = platform
+	g.source_path = "/nonexistent/" + id
+	g.overrides["manual"] = true  # keeps it in the library without a real folder
+	g.last_played = played
+	g.hidden = hidden
+	return g
+
+
+func _main_with(games: Array) -> Main:
+	var lib := Library.new()
+	for g in games:
+		lib.games[g.id] = g
+	lib.save_to(Paths.library_path())
+	var m: Main = load("res://src/ui/main.tscn").instantiate()
+	add_child_autofree(m)
+	return m
+
+
+func _press(action: String) -> void:
+	var ev := InputEventAction.new()
+	ev.action = action
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+	await wait_physics_frames(2)
+
+
+func test_blades_hide_empty_platforms() -> void:
+	var m := _main_with([_game("a", Game.PLATFORM_360), _game("b", Game.PLATFORM_SWITCH)])
+	assert_eq(Array(m.blade_names()), [Game.PLATFORM_360, Game.PLATFORM_SWITCH, "System"])
+
+
+func test_hidden_only_platform_is_hidden() -> void:
+	var m := _main_with([_game("a", Game.PLATFORM_360), _game("b", Game.PLATFORM_PS3, 0, true)])
+	assert_eq(Array(m.blade_names()), [Game.PLATFORM_360, "System"])
+
+
+func test_recent_only_when_played() -> void:
+	var m := _main_with([_game("a", Game.PLATFORM_360, 1000)])
+	assert_eq(Array(m.blade_names()), ["Recent", Game.PLATFORM_360, "System"])
+
+
+func test_empty_library_still_has_system() -> void:
+	var m := _main_with([])
+	assert_eq(Array(m.blade_names()), ["System"])
+
+
+func test_blade_next_prev_clamps() -> void:
+	var m := _main_with([_game("a", Game.PLATFORM_360), _game("b", Game.PLATFORM_PS3)])
+	assert_eq(m.current_blade, 0)
+	await _press("blade_next")
+	assert_eq(m.current_blade, 1)
+	await _press("blade_next")
+	await _press("blade_next")
+	assert_eq(m.current_blade, 2)
+	await _press("blade_prev")
+	assert_eq(m.current_blade, 1)
+	m.go_to_blade(-5)
+	assert_eq(m.current_blade, 0)
+
+
+func test_blades_laid_out_with_current_widest() -> void:
+	var m := _main_with([_game("a", Game.PLATFORM_360), _game("b", Game.PLATFORM_PS3)])
+	m.go_to_blade(1, false)
+	var blades := m.blades()
+	assert_eq(blades.size(), 3)
+	assert_gt(blades[1].size.x, blades[0].size.x)
+	assert_lt(blades[0].position.x, blades[1].position.x)
+	assert_lt(blades[1].position.x, blades[2].position.x)
+
+
+func test_input_actions_registered() -> void:
+	_main_with([])
+	for a in ["blade_prev", "blade_next", "move_left", "move_right", "play", "back", "options", "scroll_up", "scroll_down", "toggle_fullscreen"]:
+		assert_true(InputMap.has_action(a), a)
+
+
+func test_fullscreen_flag() -> void:
+	assert_eq(Main.window_mode_for(PackedStringArray(["--fullscreen"]), false), Window.MODE_FULLSCREEN)
+	assert_eq(Main.window_mode_for(PackedStringArray(), true), Window.MODE_FULLSCREEN)
+	assert_eq(Main.window_mode_for(PackedStringArray(), false), Window.MODE_WINDOWED)

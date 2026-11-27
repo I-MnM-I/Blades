@@ -96,7 +96,7 @@ func test_override_launch_used_verbatim() -> void:
 	var g := _script_game("G", "play.sh")
 	g.overrides["launch"] = "./play.sh --fast | tee x"
 	var r := LaunchCommand.build(g, Config.new(), false)
-	assert_string_contains(r["args"][1], "cd '%s/G' && exec ./play.sh --fast | tee x >>" % base)
+	assert_string_contains(r["args"][1], "cd '%s/G' && { ./play.sh --fast | tee x\n} >>" % base)
 
 
 func test_shell_launch_from_blades_toml_verbatim() -> void:
@@ -104,4 +104,4 @@ func test_shell_launch_from_blades_toml_verbatim() -> void:
 	var g := FolderScanner.scan_folder(base + "/H")
 	var r := LaunchCommand.build(g, Config.new(), false)
 	assert_true(r["ok"])
-	assert_string_contains(r["args"][1], "exec ./horizon.AppImage --x >>")
+	assert_string_contains(r["args"][1], "{ ./horizon.AppImage --x\n} >>")

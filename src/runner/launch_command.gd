@@ -7,10 +7,13 @@ class_name LaunchCommand
 static func build(game: Game, config: Config, sandboxed: bool) -> Dictionary:
 	var cwd := str(game.launch.get("cwd", game.source_path.get_base_dir()))
 	var cmd := ""
+	var verbatim := ""
 	if game.overrides.has("launch") and str(game.overrides["launch"]) != "":
-		cmd = str(game.overrides["launch"])
+		verbatim = str(game.overrides["launch"])
 	elif game.launch.get("shell", false):
-		cmd = str(game.launch.get("cmd", ""))
+		verbatim = str(game.launch.get("cmd", ""))
+	if verbatim != "":
+		cmd = verbatim  # run as written, see the { ... } group below
 	elif game.system != "":
 		if not FileAccess.file_exists(game.source_path):
 			return _error("File not found: " + game.source_path)
@@ -27,7 +30,12 @@ static func build(game: Game, config: Config, sandboxed: bool) -> Dictionary:
 		for a in game.launch.get("args", PackedStringArray()):
 			cmd += " " + q(a)
 	var log := Paths.cache_dir(game.id) + "/last-run.log"
-	var line := "cd %s && exec %s >> %s 2>&1" % [q(cwd), cmd, q(log)]
+	var line := ""
+	if verbatim != "":
+		# A user-written command may contain ; | && so it runs as a group with all output logged.
+		line = "cd %s && { %s\n} >> %s 2>&1" % [q(cwd), verbatim, q(log)]
+	else:
+		line = "cd %s && exec %s >> %s 2>&1" % [q(cwd), cmd, q(log)]
 	if sandboxed:
 		return {"ok": true, "error": "", "program": "flatpak-spawn", "args": PackedStringArray(["--host", "bash", "-c", line])}
 	return {"ok": true, "error": "", "program": "bash", "args": PackedStringArray(["-c", line])}

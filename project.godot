@@ -1,0 +1,20 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+config/name="Blades"
+config/description="A game launcher dashboard with sliding blades and 3D game cases."
+config/features=PackedStringArray("4.7")
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/resizable=true
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[editor_plugins]
+enabled=PackedStringArray()
+
+[rendering]
+renderer/rendering_method="forward_plus"

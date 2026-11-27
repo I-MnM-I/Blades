@@ -175,6 +175,9 @@ func _show_current() -> void:
 	var b := _blades[current_blade]
 	if b.title == "System":
 		view.visible = false
+		var sys := b.content.get_child(0) as SystemBlade
+		if sys and is_inside_tree():
+			sys.focus_first.call_deferred()
 		return
 	if view.get_parent() != b.content:
 		view.reparent(b.content, false)
@@ -235,9 +238,32 @@ func modal_open() -> bool:
 	return options.visible or fix_match.visible or error_card.visible
 
 
-## Fills a blade's content. Extended by later tasks (case row, System).
-func _fill_blade(_b: Blade) -> void:
-	pass
+## Game blades share the GameView (moved in by _show_current); System gets its settings page.
+func _fill_blade(b: Blade) -> void:
+	if b.title != "System":
+		return
+	var sys := SystemBlade.new()
+	sys.setup(config, rescan)
+	sys.settings_changed.connect(_on_settings_changed)
+	b.content.add_child(sys)
+
+
+## Rescans, saves, fetches art for new games and redraws. Returns the number of games.
+func rescan() -> int:
+	library.rescan(config)
+	library.save_to(Paths.library_path())
+	for g in library.games.values():
+		fetcher.enqueue(g)
+	fetcher.run()
+	rebuild_blades.call_deferred()
+	return library.games.size()
+
+
+func _on_settings_changed() -> void:
+	sounds.set_volume(config.volume)
+	fetcher.run()
+	if Array(blade_names()) != _blades.map(func(b): return b.title):
+		rebuild_blades.call_deferred()
 
 
 func go_to_blade(index: int, animate := true) -> void:

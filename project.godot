@@ -6,6 +6,7 @@ run/main_scene="res://src/ui/main.tscn"
 config/name="Blades"
 config/description="A game launcher dashboard with sliding blades and 3D game cases."
 config/features=PackedStringArray("4.7")
+config/icon="res://assets/icon.png"
 
 [display]
 window/size/viewport_width=1280

@@ -178,3 +178,15 @@ func test_recovered_library_shows_notice() -> void:
 	add_child_autofree(m)
 	assert_true(m.error_card.visible)
 	assert_eq(m.error_card.message_text(), "Your library was restored from a backup.")
+
+
+func test_system_blade_has_settings_and_rescan_works() -> void:
+	var m := _main_with([])
+	var sys: SystemBlade = m.blades()[0].content.get_child(0)
+	assert_true(sys is SystemBlade)
+	FakeTree.make(base, {"games/Stardew/play.sh": ""})
+	sys.add_root("games", base + "/games")
+	sys.rescan()
+	assert_eq(sys.status_text(), "Found 1 game")
+	await wait_physics_frames(2)
+	assert_eq(Array(m.blade_names()), [Game.PLATFORM_PC, "System"])

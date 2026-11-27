@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Blades
+Comment=Game launcher dashboard
+Exec="@ROOT@/run.sh"
+Path=@ROOT@
+Icon=@ROOT@/assets/icon.png
+Terminal=false
+Categories=Game;

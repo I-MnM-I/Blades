@@ -106,3 +106,34 @@ func test_fullscreen_flag() -> void:
 	assert_eq(Main.window_mode_for(PackedStringArray(["--fullscreen"]), false), Window.MODE_FULLSCREEN)
 	assert_eq(Main.window_mode_for(PackedStringArray(), true), Window.MODE_FULLSCREEN)
 	assert_eq(Main.window_mode_for(PackedStringArray(), false), Window.MODE_WINDOWED)
+
+
+func test_open_blade_shows_its_games_in_view() -> void:
+	var m := _main_with([_game("x1", Game.PLATFORM_360), _game("x2", Game.PLATFORM_360), _game("p1", Game.PLATFORM_PS3)])
+	m.go_to_blade(0, false)
+	assert_eq(m.view.row.case_count(), 2)
+	assert_eq(m.view.get_parent(), m.blades()[0].content)
+	m.go_to_blade(1, false)
+	assert_eq(m.view.row.case_count(), 1)
+	assert_eq(m.view.details.title_text(), "p1")
+
+
+func test_recent_blade_lists_recent_games() -> void:
+	var m := _main_with([_game("old", Game.PLATFORM_360, 100), _game("new", Game.PLATFORM_PS3, 200)])
+	m.go_to_blade(0, false)
+	assert_eq(m.view.row.selected_game().id, "new")
+
+
+func test_move_actions_change_selection() -> void:
+	var m := _main_with([_game("a", Game.PLATFORM_360), _game("b", Game.PLATFORM_360)])
+	await _press("move_right")
+	assert_eq(m.view.row.selected_index, 1)
+	assert_eq(m.view.details.title_text(), "b")
+	await _press("move_left")
+	assert_eq(m.view.row.selected_index, 0)
+
+
+func test_view_hidden_on_system_blade() -> void:
+	var m := _main_with([_game("a", Game.PLATFORM_360)])
+	m.go_to_blade(1, false)
+	assert_false(m.view.visible)

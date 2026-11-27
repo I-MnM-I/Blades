@@ -21,6 +21,7 @@ var runner: Runner
 var client: IgdbClient
 var fetcher: Fetcher
 var sounds: UiSounds
+var view: GameView
 var current_blade := 0
 
 var _blades: Array[Blade] = []
@@ -63,6 +64,14 @@ func _ready() -> void:
 	fetcher.client = client
 	fetcher.config = config
 	add_child(fetcher)
+	fetcher.meta_ready.connect(func(id): view.on_meta_ready(id))
+	runner.game_started.connect(_on_game_started)
+	runner.game_finished.connect(func(g, _s): _on_game_ended(g))
+	runner.game_failed.connect(_on_game_failed)
+
+	view = GameView.new()
+	view.row.activated.connect(launch)
+	add_child(view)
 
 	if DisplayServer.get_name() != "headless":
 		get_window().mode = window_mode_for(OS.get_cmdline_user_args(), config.fullscreen)
@@ -104,8 +113,22 @@ func blades() -> Array[Blade]:
 	return _blades
 
 
+func games_for_blade(title: String) -> Array[Game]:
+	if title == "Recent":
+		return library.recent()
+	if title == "System":
+		return [] as Array[Game]
+	return library.by_platform(title, config.show_hidden)
+
+
+func current_title() -> String:
+	return _blades[current_blade].title if current_blade < _blades.size() else ""
+
+
 func rebuild_blades() -> void:
-	var keep := _blades[current_blade].title if current_blade < _blades.size() else ""
+	var keep := current_title()
+	if view and view.get_parent() != self:
+		view.reparent(self, false)
 	for b in _blades:
 		b.queue_free()
 	_blades.clear()
@@ -121,6 +144,65 @@ func rebuild_blades() -> void:
 			idx = i
 	current_blade = idx
 	_layout(false)
+	_show_current()
+
+
+## Puts the shared game view into the open blade and fills it.
+func _show_current() -> void:
+	if view == null or _blades.is_empty():
+		return
+	var b := _blades[current_blade]
+	if b.title == "System":
+		view.visible = false
+		return
+	if view.get_parent() != b.content:
+		view.reparent(b.content, false)
+	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	view.visible = true
+	view.show_games(games_for_blade(b.title))
+
+
+func launch(game: Game) -> void:
+	if game == null:
+		return
+	if runner.is_running():
+		show_error("A game is already running", "Close it before starting another one.", "")
+		return
+	runner.launch(game, config)
+
+
+func _on_game_started(_game: Game) -> void:
+	sounds.play("launch")
+	if config.on_launch == "hide" and DisplayServer.get_name() != "headless":
+		get_window().mode = Window.MODE_MINIMIZED
+
+
+func _on_game_ended(_game: Game) -> void:
+	_restore_window()
+	library.save_to(Paths.library_path())
+	if Array(blade_names()) != _blades.map(func(b): return b.title):
+		rebuild_blades()
+	else:
+		view.refresh_details()
+
+
+func _on_game_failed(game: Game, message: String, log_tail: String) -> void:
+	_on_game_ended(game)
+	show_error("Couldn't start %s" % str(game.effective("title")), message, log_tail)
+
+
+func _restore_window() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var win := get_window()
+	if win.mode == Window.MODE_MINIMIZED:
+		win.mode = window_mode_for(OS.get_cmdline_user_args(), config.fullscreen)
+	win.grab_focus()
+
+
+## Shown as an error card (Task 14); until then logged.
+func show_error(title: String, message: String, log_tail: String) -> void:
+	push_warning("%s: %s\n%s" % [title, message, log_tail])
 
 
 ## Fills a blade's content. Extended by later tasks (case row, System).
@@ -136,6 +218,7 @@ func go_to_blade(index: int, animate := true) -> void:
 	if animate:
 		sounds.play("swing")
 	_layout(animate)
+	_show_current()
 
 
 func _layout(animate: bool) -> void:
@@ -173,9 +256,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		go_to_blade(current_blade + 1)
 	elif event.is_action_pressed("blade_prev"):
 		go_to_blade(current_blade - 1)
+	elif view.visible and event.is_action_pressed("move_right"):
+		_move(1)
+	elif view.visible and event.is_action_pressed("move_left"):
+		_move(-1)
+	elif view.visible and event.is_action_pressed("play"):
+		view.row.activate()
+	elif view.visible and event.is_action_pressed("scroll_down"):
+		view.details.scroll(3)
+	elif view.visible and event.is_action_pressed("scroll_up"):
+		view.details.scroll(-3)
 	elif event.is_action_pressed("toggle_fullscreen"):
 		var win := get_window()
 		win.mode = Window.MODE_WINDOWED if win.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+
+func _move(step: int) -> void:
+	var before := view.row.selected_index
+	view.row.select(before + step)
+	if view.row.selected_index != before:
+		sounds.play("move")

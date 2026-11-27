@@ -30,6 +30,7 @@ var _placeholder_label: Label
 var _is_placeholder := true
 var _shine: MeshInstance3D
 var _tween: Tween
+var _snapping := false
 
 
 static func case_style(platform: String, system: String) -> String:
@@ -82,7 +83,7 @@ func placeholder_title() -> String:
 
 func set_selected(value: bool) -> void:
 	selected = value
-	if not is_inside_tree():
+	if _snapping or not is_inside_tree():
 		return
 	if _tween:
 		_tween.kill()
@@ -92,6 +93,23 @@ func set_selected(value: bool) -> void:
 	_tween.tween_property(self, "rotation_degrees:y", 0.0 if value else rest_yaw_deg, TWEEN_TIME)
 	if value and _shine:
 		_sweep_shine()
+
+
+## Jump straight to the selected/unselected pose with no animation.
+func snap(value: bool) -> void:
+	if _tween:
+		_tween.kill()
+		_tween = null
+	_snapping = true
+	selected = value
+	_snapping = false
+	scale = Vector3.ONE * (SELECT_SCALE if value else 1.0)
+	rotation_degrees.y = 0.0 if value else rest_yaw_deg
+
+
+func _exit_tree() -> void:
+	if _tween:
+		_tween.kill()
 
 
 func _build() -> void:

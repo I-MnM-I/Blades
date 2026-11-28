@@ -17,8 +17,10 @@ const STYLES := {
 	"small": {"shell": Color("#2b2e35"), "band": Color("#9aa0aa"), "size": Vector3(0.1, 0.17 * 0.74, 0.012)},
 }
 
-## Angle this case rests at when not selected (set by the case row).
+## Angle this case rests at when not selected; a new case turns in from it.
 var rest_yaw_deg := -25.0
+## Angle this case turns to when selected; a slight turn shows it is a box, not a picture.
+var select_yaw_deg := 0.0
 var selected := false:
 	set = set_selected
 
@@ -90,7 +92,7 @@ func set_selected(value: bool) -> void:
 	_tween = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	var s := SELECT_SCALE if value else 1.0
 	_tween.tween_property(self, "scale", Vector3.ONE * s, TWEEN_TIME)
-	_tween.tween_property(self, "rotation_degrees:y", 0.0 if value else rest_yaw_deg, TWEEN_TIME)
+	_tween.tween_property(self, "rotation_degrees:y", select_yaw_deg if value else rest_yaw_deg, TWEEN_TIME)
 	if value and _shine:
 		_sweep_shine()
 
@@ -104,7 +106,7 @@ func snap(value: bool) -> void:
 	selected = value
 	_snapping = false
 	scale = Vector3.ONE * (SELECT_SCALE if value else 1.0)
-	rotation_degrees.y = 0.0 if value else rest_yaw_deg
+	rotation_degrees.y = select_yaw_deg if value else rest_yaw_deg
 
 
 func _exit_tree() -> void:

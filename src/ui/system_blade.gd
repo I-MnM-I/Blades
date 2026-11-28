@@ -178,7 +178,6 @@ static func _tilde(p: String) -> String:
 # --- UI ---
 
 func _build() -> void:
-	_heading("System")
 	_button("Rescan for games", rescan)
 	_status.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
 	_box.add_child(_status)
@@ -282,7 +281,7 @@ func _pick_folder(kind: String) -> void:
 func _heading(text: String) -> void:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", 26 if text == "System" else 21)
+	l.add_theme_font_size_override("font_size", 21)
 	if _box.get_child_count() > 0:
 		var gap := Control.new()
 		gap.custom_minimum_size.y = 12

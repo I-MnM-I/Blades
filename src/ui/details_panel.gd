@@ -11,7 +11,6 @@ var _title := Label.new()
 var _subtitle := Label.new()
 var _summary := RichTextLabel.new()
 var _stats := Label.new()
-var _hint := Label.new()
 
 
 static func format_play_time(seconds: int) -> String:
@@ -47,7 +46,7 @@ func _init() -> void:
 		bold = FontVariation.new()
 		bold.base_font = font
 		bold.variation_opentype = {"wght": 700}
-	for l in [_title, _subtitle, _stats, _hint]:
+	for l in [_title, _subtitle, _stats]:
 		if font:
 			l.add_theme_font_override("font", font)
 		l.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
@@ -59,9 +58,6 @@ func _init() -> void:
 	_subtitle.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
 	_stats.add_theme_font_size_override("font_size", 16)
 	_stats.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
-	_hint.add_theme_font_size_override("font_size", 15)
-	_hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.5))
-	_hint.text = "A Play    X Options    LB/RB Blades"
 	if font:
 		_summary.add_theme_font_override("normal_font", font)
 	_summary.add_theme_font_size_override("normal_font_size", 17)
@@ -74,7 +70,6 @@ func _init() -> void:
 	add_child(_subtitle)
 	add_child(_summary)
 	add_child(_stats)
-	add_child(_hint)
 
 
 func show_game(game: Game, meta: Dictionary) -> void:

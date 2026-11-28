@@ -1,9 +1,13 @@
 class_name Main
 extends Control
 ## The dashboard: loads settings and the library, builds one blade per platform, and moves
-## between blades. Later tasks add the case row, details, menus and the System blade.
+## between blades over a glowing backdrop.
 
 const SWING_TIME := 0.35
+const MARGIN_Y := 24.0   # backdrop visible above and below the blades
+const TUCK := 18.0       # each blade slides this far under the next, like a fanned deck
+const GAME_HINTS := [["A", "play"], ["X", "options"], ["LB RB", "blades"]]
+const SYSTEM_HINTS := [["A", "select"], ["LB RB", "blades"]]
 const BLADE_COLORS := {
 	"Recent": Color("#d8d8d8"),
 	Game.PLATFORM_360: Color("#7cc242"),
@@ -25,13 +29,15 @@ var view: GameView
 var options: OptionsMenu
 var fix_match: FixMatch
 var error_card: ErrorCard
+var backdrop := Backdrop.new()
 var current_blade := 0
 
 var _blades: Array[Blade] = []
 var _blade_layer := Control.new()
 var _tween: Tween
 var _focused := true
-var _stick_dir := 0
+## Last direction of each stick axis, so one push moves once.
+var _stick_dir := {}
 
 
 static func window_mode_for(args: PackedStringArray, config_fullscreen: bool) -> int:
@@ -43,11 +49,7 @@ static func window_mode_for(args: PackedStringArray, config_fullscreen: bool) ->
 func _ready() -> void:
 	InputSetup.ensure_actions()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color("#0e1117")
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
+	add_child(backdrop)
 	_blade_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_blade_layer.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(_blade_layer)
@@ -75,7 +77,7 @@ func _ready() -> void:
 	runner.game_failed.connect(_on_game_failed)
 
 	view = GameView.new()
-	view.row.activated.connect(launch)
+	view.list.activated.connect(launch)
 	add_child(view)
 
 	options = OptionsMenu.new()
@@ -168,6 +170,7 @@ func rebuild_blades() -> void:
 	current_blade = idx
 	_layout(false)
 	_show_current()
+	backdrop.set_tint(_blades[idx].color if not _blades.is_empty() else Color.GRAY, false)
 
 
 ## Puts the shared game view into the open blade and fills it.
@@ -245,7 +248,12 @@ func modal_open() -> bool:
 ## Game blades share the GameView (moved in by _show_current); System gets its settings page.
 func _fill_blade(b: Blade) -> void:
 	if b.title != "System":
+		var n := games_for_blade(b.title).size()
+		b.set_subheading("%d game%s" % [n, "" if n == 1 else "s"])
+		b.set_hints(GAME_HINTS)
 		return
+	b.set_subheading("settings")
+	b.set_hints(SYSTEM_HINTS)
 	var sys := SystemBlade.new()
 	sys.setup(config, rescan)
 	sys.settings_changed.connect(_on_settings_changed)
@@ -279,6 +287,7 @@ func go_to_blade(index: int, animate := true) -> void:
 		sounds.play("swing")
 	_layout(animate)
 	_show_current()
+	backdrop.set_tint(_blades[i].color, animate)
 
 
 func _layout(animate: bool) -> void:
@@ -286,7 +295,7 @@ func _layout(animate: bool) -> void:
 	if n == 0:
 		return
 	var w := size.x
-	var h := size.y
+	var h := maxf(0.0, size.y - MARGIN_Y * 2.0)
 	var t := Blade.TAB_WIDTH
 	var open_w := maxf(t, w - (n - 1) * t)
 	if _tween:
@@ -296,18 +305,26 @@ func _layout(animate: bool) -> void:
 	for i in n:
 		var b := _blades[i]
 		var x := i * t if i <= current_blade else w - (n - i) * t
-		var bw := open_w if i == current_blade else t
+		var last := i == n - 1
+		var bw := (open_w if i == current_blade else t) + (0.0 if last else TUCK)
+		var opening := i == current_blade and not b.open
 		b.open = i == current_blade
-		b.z_index = 0 if i != current_blade else 1
+		b.tuck = 0.0 if last else TUCK
+		b.z_index = i  # each blade lies on the one before it
+		b.pivot_offset = Vector2(0, h / 2.0)
 		if animate:
-			_tween.tween_property(b, "position", Vector2(x, 0), SWING_TIME)
+			_tween.tween_property(b, "position", Vector2(x, MARGIN_Y), SWING_TIME)
 			_tween.tween_property(b, "size", Vector2(bw, h), SWING_TIME)
-			if i == current_blade:
-				b.modulate.a = 0.4
+			if opening:
+				# Swing open from the hinge edge like a page turning.
+				b.scale.x = 0.55
+				b.modulate.a = 0.5
+				_tween.tween_property(b, "scale:x", 1.0, SWING_TIME)
 				_tween.tween_property(b, "modulate:a", 1.0, SWING_TIME)
 		else:
-			b.position = Vector2(x, 0)
+			b.position = Vector2(x, MARGIN_Y)
 			b.size = Vector2(bw, h)
+			b.scale.x = 1.0
 			b.modulate.a = 1.0
 
 
@@ -335,32 +352,24 @@ func _update_modal_input() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if input_blocked() or modal_open():
 		return
-	if event is InputEventJoypadMotion and event.axis == JOY_AXIS_LEFT_X:
-		# One move per push of the stick, not one per motion event.
-		var dir := 0
-		if event.axis_value > 0.5:
-			dir = 1
-		elif event.axis_value < -0.5:
-			dir = -1
-		if dir != 0 and dir != _stick_dir and view.visible:
-			_move(dir)
-		_stick_dir = dir
+	if event is InputEventJoypadMotion and event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
+		_on_stick(event.axis, event.axis_value)
 		get_viewport().set_input_as_handled()
 		return
 	if view.visible and event.is_action_pressed("options"):
-		var g := view.row.selected_game()
+		var g := view.list.selected_game()
 		if g:
 			options.open_for(g)
-	elif event.is_action_pressed("blade_next"):
+	elif event.is_action_pressed("blade_next") or event.is_action_pressed("move_right"):
 		go_to_blade(current_blade + 1)
-	elif event.is_action_pressed("blade_prev"):
+	elif event.is_action_pressed("blade_prev") or event.is_action_pressed("move_left"):
 		go_to_blade(current_blade - 1)
-	elif view.visible and event.is_action_pressed("move_right"):
+	elif view.visible and event.is_action_pressed("move_down", true):
 		_move(1)
-	elif view.visible and event.is_action_pressed("move_left"):
+	elif view.visible and event.is_action_pressed("move_up", true):
 		_move(-1)
 	elif view.visible and event.is_action_pressed("play"):
-		view.row.activate()
+		view.list.activate()
 	elif view.visible and event.is_action_pressed("scroll_down"):
 		view.details.scroll(3)
 	elif view.visible and event.is_action_pressed("scroll_up"):
@@ -373,8 +382,23 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+## Left stick: sideways switches blades, up and down move through the list. One move per push.
+func _on_stick(axis: int, value: float) -> void:
+	var dir := 0
+	if value > 0.5:
+		dir = 1
+	elif value < -0.5:
+		dir = -1
+	if dir != 0 and dir != _stick_dir.get(axis, 0):
+		if axis == JOY_AXIS_LEFT_X:
+			go_to_blade(current_blade + dir)
+		elif view.visible:
+			_move(dir)
+	_stick_dir[axis] = dir
+
+
 func _move(step: int) -> void:
-	var before := view.row.selected_index
-	view.row.select(before + step)
-	if view.row.selected_index != before:
+	var before := view.list.selected_index
+	view.list.select(before + step)
+	if view.list.selected_index != before:
 		sounds.play("move")

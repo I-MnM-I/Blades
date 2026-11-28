@@ -88,3 +88,12 @@ func test_missing_game_is_dimmed() -> void:
 	g.missing = true
 	c.setup(g)
 	assert_lt(c.cover_material().albedo_color.v, 0.6)
+
+
+func test_selected_pose_uses_select_yaw() -> void:
+	var c := GameCase.new()
+	add_child_autofree(c)
+	c.select_yaw_deg = -16.0
+	c.setup(_game(Game.PLATFORM_360))
+	c.snap(true)
+	assert_almost_eq(c.rotation_degrees.y, -16.0, 0.001)

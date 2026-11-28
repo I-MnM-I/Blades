@@ -75,8 +75,8 @@ Everything you change per game (title, platform, launch command, hidden) is kept
 
 | Action | Controller | Keyboard | Mouse |
 |---|---|---|---|
-| Previous / next blade | LB / RB | Q / E | click a tab |
-| Move along cases | D-pad / left stick | ← / → | wheel, click a case |
+| Previous / next blade | LB / RB, or D-pad / left stick ← → | Q / E, or ← / → | click a tab |
+| Pick a game | D-pad / left stick ↑ ↓ | ↑ / ↓ | wheel, click a game |
 | Play | A | Enter | double-click |
 | Back / close | B | Esc | click outside |
 | Options (fix match, edit, hide) | X | Tab | |

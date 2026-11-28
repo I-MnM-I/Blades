@@ -4,7 +4,7 @@ var base := ""
 
 
 func before_each() -> void:
-	base = FakeTree.temp_base("caserow")
+	base = FakeTree.temp_base("details")
 	FakeTree.remove(base)
 	Paths.override_dir = base
 
@@ -23,77 +23,6 @@ func _games(n: int) -> Array[Game]:
 		g.platform = Game.PLATFORM_360
 		out.append(g)
 	return out
-
-
-func _row(n: int) -> CaseRow:
-	var r := CaseRow.new()
-	add_child_autofree(r)
-	r.show_games(_games(n))
-	return r
-
-
-func test_show_games_selects_first() -> void:
-	var r := _row(3)
-	assert_eq(r.case_count(), 3)
-	assert_eq(r.selected_index, 0)
-	assert_eq(r.selected_game().id, "g0")
-
-
-func test_move_right_changes_selection_and_emits() -> void:
-	var r := _row(3)
-	watch_signals(r)
-	r.select(r.selected_index + 1)
-	assert_eq(r.selected_index, 1)
-	assert_signal_emitted_with_parameters(r, "selection_changed", [r.selected_game()])
-	assert_true(r.case_at(1).selected)
-	assert_false(r.case_at(0).selected)
-
-
-func test_select_clamps() -> void:
-	var r := _row(3)
-	r.select(10)
-	assert_eq(r.selected_index, 2)
-	r.select(-4)
-	assert_eq(r.selected_index, 0)
-
-
-func test_select_same_index_does_not_emit() -> void:
-	var r := _row(3)
-	watch_signals(r)
-	r.select(0)
-	assert_signal_not_emitted(r, "selection_changed")
-
-
-func test_activate_emits_selected_game() -> void:
-	var r := _row(2)
-	r.select(1)
-	watch_signals(r)
-	r.activate()
-	assert_signal_emitted_with_parameters(r, "activated", [r.selected_game()])
-
-
-func test_empty_row() -> void:
-	var r := _row(0)
-	assert_null(r.selected_game())
-	r.select(1)
-	r.activate()
-	assert_eq(r.selected_index, 0)
-
-
-func test_show_games_keeps_selection_by_id() -> void:
-	var r := _row(4)
-	r.select(2)
-	r.show_games(_games(4))
-	assert_eq(r.selected_index, 2)
-
-
-func test_neighbours_sit_back_and_angle_in() -> void:
-	var r := _row(3)
-	r.select(1, false)
-	assert_gt(r.case_at(0).rest_yaw_deg, 0.0)
-	assert_lt(r.case_at(2).rest_yaw_deg, 0.0)
-	assert_lt(r.target_position(0).z, r.target_position(1).z)
-	assert_almost_eq(r.target_position(1).x, 0.0, 0.0001)
 
 
 func test_format_play_time() -> void:

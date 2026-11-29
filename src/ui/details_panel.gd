@@ -2,8 +2,6 @@ class_name DetailsPanel
 extends VBoxContainer
 ## Title, year and developer, description and play history for the selected game.
 
-const FONT_PATH := "res://assets/fonts/Exo2-Variable.ttf"
-
 ## Current unix time; replaced in tests.
 var now: Callable = func() -> int: return int(Time.get_unix_time_from_system())
 
@@ -39,29 +37,21 @@ static func format_ago(unix: int, now_unix: int) -> String:
 
 
 func _init() -> void:
-	add_theme_constant_override("separation", 10)
-	var font: Font = load(FONT_PATH) if ResourceLoader.exists(FONT_PATH) else null
-	var bold: FontVariation
-	if font:
-		bold = FontVariation.new()
-		bold.base_font = font
-		bold.variation_opentype = {"wght": 700}
+	add_theme_constant_override("separation", int(UiStyle.STEP))
 	for l in [_title, _subtitle, _stats]:
-		if font:
-			l.add_theme_font_override("font", font)
-		l.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
+		l.add_theme_font_override("font", UiStyle.font(400))
+		l.add_theme_color_override("font_color", UiStyle.TEXT)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if bold:
-		_title.add_theme_font_override("font", bold)
-	_title.add_theme_font_size_override("font_size", 34)
-	_subtitle.add_theme_font_size_override("font_size", 18)
-	_subtitle.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
+	_title.add_theme_font_override("font", UiStyle.font(600))
+	_title.add_theme_font_size_override("font_size", 30)
+	_subtitle.add_theme_font_size_override("font_size", 17)
+	_subtitle.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
 	_stats.add_theme_font_size_override("font_size", 16)
-	_stats.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
-	if font:
-		_summary.add_theme_font_override("normal_font", font)
+	_stats.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
+	_summary.add_theme_font_override("normal_font", UiStyle.font(400))
 	_summary.add_theme_font_size_override("normal_font_size", 17)
-	_summary.add_theme_color_override("default_color", Color(1, 1, 1, 0.85))
+	_summary.add_theme_constant_override("line_separation", 4)
+	_summary.add_theme_color_override("default_color", Color(1, 1, 1, 0.82))
 	_summary.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_summary.scroll_active = true
 	_summary.fit_content = false
@@ -89,14 +79,17 @@ func show_game(game: Game, meta: Dictionary) -> void:
 	_subtitle.text = " · ".join(parts)
 	_subtitle.visible = not parts.is_empty()
 	var summary := str(meta.get("summary", ""))
-	_summary.text = summary if summary != "" else "No description yet"
+	_summary.text = summary
 	_summary.scroll_to_line(0)
 	if game.missing:
 		_stats.text = "Files not found"
 	elif game.play_seconds > 0 and game.last_played > 0:
 		_stats.text = "%s · Last played %s" % [format_play_time(game.play_seconds), format_ago(game.last_played, now.call())]
-	else:
+	elif game.play_seconds > 0:
 		_stats.text = format_play_time(game.play_seconds)
+	else:
+		_stats.text = ""
+	_stats.visible = _stats.text != ""
 	modulate.a = 0.6 if game.missing else 1.0
 
 

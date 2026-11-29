@@ -1,6 +1,6 @@
 class_name Blade
 extends Control
-## One blade: a tall glossy glass panel with its name written up its tab edge. Collapsed blades
+## One blade: a tall tinted panel with its name written up its tab edge. Collapsed blades
 ## show only the tab; the open blade shows a header (name, a count, the clock), its content and
 ## a footer of button hints.
 
@@ -10,7 +10,6 @@ const TAB_WIDTH := 46.0
 const HEADER_H := 92.0
 const FOOTER_H := 58.0
 const PAD_X := 26.0
-const FONT_PATH := "res://assets/fonts/Exo2-Variable.ttf"
 const SHADER := preload("res://assets/shaders/blade.gdshader")
 
 var title := ""
@@ -34,22 +33,19 @@ var _subheading := Label.new()
 var _clock := Label.new()
 var _footer := HBoxContainer.new()
 var _hints: Array = []
-var _font: Font
 
 
 func _init(blade_title := "", blade_color := Color.GRAY) -> void:
 	title = blade_title
 	color = blade_color
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	if ResourceLoader.exists(FONT_PATH):
-		_font = load(FONT_PATH)
 
 
 func _ready() -> void:
 	# Soft shadow cast to the left onto the blade underneath.
 	var sg := Gradient.new()
 	sg.set_color(0, Color(0, 0, 0, 0))
-	sg.set_color(1, Color(0, 0, 0, 0.38))
+	sg.set_color(1, Color(0, 0, 0, 0.3))
 	var st := GradientTexture2D.new()
 	st.gradient = sg
 	st.fill_to = Vector2(1, 0)
@@ -66,21 +62,20 @@ func _ready() -> void:
 	add_child(_glass)
 
 	_label.text = title.to_lower()
-	_style_label(_label, 23, 600)
-	_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
+	_style_label(_label, 22, 500)
 	_label.rotation_degrees = -90
 	add_child(_label)
 
 	_heading.text = title.to_lower()
 	_style_label(_heading, 44, 300)
-	_heading.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.35))
+	_heading.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.2))
 	add_child(_heading)
-	_style_label(_subheading, 17, 500)
-	_subheading.modulate.a = 0.75
+	_style_label(_subheading, 17, 400)
+	_subheading.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
 	add_child(_subheading)
 	_style_label(_clock, 22, 400)
 	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_clock.modulate.a = 0.85
+	_clock.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
 	add_child(_clock)
 	var timer := Timer.new()
 	timer.wait_time = 1.0
@@ -89,7 +84,7 @@ func _ready() -> void:
 	timer.start()
 	_tick()
 
-	_footer.add_theme_constant_override("separation", 22)
+	_footer.add_theme_constant_override("separation", 24)
 	_footer.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_footer)
@@ -140,11 +135,7 @@ func hints_text() -> String:
 
 
 func _style_label(l: Label, size_px: int, weight: int) -> void:
-	if _font:
-		var f := FontVariation.new()
-		f.base_font = _font
-		f.variation_opentype = {"wght": weight}
-		l.add_theme_font_override("font", f)
+	l.add_theme_font_override("font", UiStyle.font(weight))
 	l.add_theme_font_size_override("font_size", size_px)
 	l.add_theme_color_override("font_color", Color.WHITE)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -160,13 +151,14 @@ func _build_hints() -> void:
 		c.queue_free()
 	for h in _hints:
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
+		row.add_theme_constant_override("separation", int(UiStyle.STEP))
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		for k in str(h[0]).split(" "):
 			row.add_child(_badge(k))
 		var l := Label.new()
 		l.text = str(h[1])
-		_style_label(l, 18, 500)
+		_style_label(l, 17, 400)
+		l.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
 		row.add_child(l)
 		_footer.add_child(row)
 
@@ -175,17 +167,17 @@ func _build_hints() -> void:
 func _badge(letter: String) -> Control:
 	var p := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(1, 1, 1, 0.92)
-	sb.set_corner_radius_all(14)
-	sb.content_margin_left = 8 if letter.length() > 1 else 0
+	sb.bg_color = Color(1, 1, 1, 0.9)
+	sb.set_corner_radius_all(13)
+	sb.content_margin_left = 7 if letter.length() > 1 else 0
 	sb.content_margin_right = sb.content_margin_left
 	p.add_theme_stylebox_override("panel", sb)
-	p.custom_minimum_size = Vector2(28, 28)
+	p.custom_minimum_size = Vector2(26, 26)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l := Label.new()
 	l.text = letter
-	_style_label(l, 15, 700)
-	l.add_theme_color_override("font_color", Color("#15181d"))
+	_style_label(l, 14, 700)
+	l.add_theme_color_override("font_color", UiStyle.INK)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	p.add_child(l)

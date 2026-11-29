@@ -1,14 +1,15 @@
 class_name GameList
 extends Control
-## The games in a blade as a vertical menu inside a rounded glass panel. The selected row is a
-## bright bar with dark text. Scrolls to keep the selection in view.
+## The games in a blade as a plain vertical menu. The selected row is a flat white bar with dark
+## text. Scrolls to keep the selection in view.
 
 signal selection_changed(game: Game)
 signal activated(game: Game)
 
-const FONT_PATH := "res://assets/fonts/Exo2-Variable.ttf"
-const ROW_H := 46.0
-const PAD := 14.0
+const ROW_H := 44.0
+const PAD := 8.0       # space above the first row and below the last
+const BAR_PAD := 12.0  # text inset inside the selection bar
+const TEXT_X := BAR_PAD
 const FONT_SIZE := 20
 
 var selected_index := 0
@@ -16,9 +17,8 @@ var selected_index := 0
 var top_row := 0
 
 var _games: Array[Game] = []
-var _font: Font
-var _bold: Font
-var _panel := StyleBoxFlat.new()
+var _font := UiStyle.font(400)
+var _bold := UiStyle.font(600)
 var _bar := StyleBoxFlat.new()
 
 
@@ -26,23 +26,8 @@ func _init() -> void:
 	clip_contents = true
 	focus_mode = Control.FOCUS_NONE
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	if ResourceLoader.exists(FONT_PATH):
-		_font = load(FONT_PATH)
-		var b := FontVariation.new()
-		b.base_font = _font
-		b.variation_opentype = {"wght": 650}
-		_bold = b
-	else:
-		_font = ThemeDB.fallback_font
-		_bold = _font
-	_panel.bg_color = Color(0, 0, 0, 0.22)
-	_panel.border_color = Color(1, 1, 1, 0.16)
-	_panel.set_border_width_all(1)
-	_panel.set_corner_radius_all(14)
-	_bar.bg_color = Color(1, 1, 1, 0.95)
-	_bar.set_corner_radius_all(8)
-	_bar.shadow_color = Color(0, 0, 0, 0.25)
-	_bar.shadow_size = 6
+	_bar.bg_color = Color(1, 1, 1, 0.94)
+	_bar.set_corner_radius_all(4)
 	resized.connect(func():
 		_scroll_into_view()
 		queue_redraw())
@@ -136,9 +121,8 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	draw_style_box(_panel, Rect2(Vector2.ZERO, size))
 	if _games.is_empty():
-		_text("No games here", Vector2(PAD + 10, PAD + ROW_H * 0.68), Color(1, 1, 1, 0.6), _font)
+		_text("No games here", Vector2(TEXT_X, PAD + ROW_H * 0.66), UiStyle.TEXT_DIM, _font)
 		return
 	var rows := visible_rows()
 	for r in rows:
@@ -147,13 +131,13 @@ func _draw() -> void:
 			break
 		var g := _games[i]
 		var y := PAD + r * ROW_H
-		var color := Color(1, 1, 1, 0.92)
+		var color := UiStyle.TEXT
 		if i == selected_index:
-			draw_style_box(_bar, Rect2(Vector2(8, y + 3), Vector2(size.x - 16, ROW_H - 6)))
-			color = Color("#15181d")
+			draw_style_box(_bar, Rect2(Vector2(0, y + 2), Vector2(size.x, ROW_H - 4)))
+			color = UiStyle.INK
 		if g.missing or g.hidden:
 			color.a *= 0.55
-		_text(str(g.effective("title")), Vector2(PAD + 10, y + ROW_H * 0.68), color, _bold if i == selected_index else _font)
+		_text(str(g.effective("title")), Vector2(TEXT_X, y + ROW_H * 0.66), color, _bold if i == selected_index else _font)
 	# Small arrows when there is more above or below.
 	if top_row > 0:
 		_arrow(PAD * 0.5, true)
@@ -162,7 +146,7 @@ func _draw() -> void:
 
 
 func _text(t: String, at: Vector2, color: Color, font: Font) -> void:
-	var w := size.x - at.x - PAD
+	var w := size.x - at.x - BAR_PAD
 	# Long titles end in an ellipsis instead of running off the panel.
 	if font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x > w:
 		while t.length() > 1 and font.get_string_size(t + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x > w:
@@ -174,4 +158,4 @@ func _text(t: String, at: Vector2, color: Color, font: Font) -> void:
 func _arrow(y: float, up: bool) -> void:
 	var cx := size.x / 2.0
 	var d := -4.0 if up else 4.0
-	draw_colored_polygon(PackedVector2Array([Vector2(cx - 7, y - d), Vector2(cx + 7, y - d), Vector2(cx, y + d)]), Color(1, 1, 1, 0.6))
+	draw_colored_polygon(PackedVector2Array([Vector2(cx - 7, y - d), Vector2(cx + 7, y - d), Vector2(cx, y + d)]), UiStyle.TEXT_DIM)

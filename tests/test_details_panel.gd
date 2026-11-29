@@ -47,8 +47,9 @@ func test_details_without_meta() -> void:
 	var g := _games(1)[0]
 	p.show_game(g, {})
 	assert_eq(p.title_text(), "Game 0")
-	assert_eq(p.summary_text(), "No description yet")
-	assert_eq(p.stats_text(), "Never played")
+	# No filler text: empty parts are simply left out.
+	assert_eq(p.summary_text(), "")
+	assert_eq(p.stats_text(), "")
 
 
 func test_details_with_meta_and_history() -> void:
@@ -81,3 +82,12 @@ func test_details_missing_game() -> void:
 	g.missing = true
 	p.show_game(g, {})
 	assert_string_contains(p.stats_text(), "Files not found")
+
+
+func test_missing_game_says_so_even_without_history() -> void:
+	var p := DetailsPanel.new()
+	add_child_autofree(p)
+	var g := _games(1)[0]
+	g.missing = true
+	p.show_game(g, {})
+	assert_eq(p.stats_text(), "Files not found")

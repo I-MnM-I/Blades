@@ -104,3 +104,9 @@ func test_fix_match_rows() -> void:
 	assert_eq(rows[1]["label"], "LEGO Batman 2: DC Super Heroes (2012)")
 	assert_eq(rows[1]["igdb_id"], 900)
 	assert_eq(rows[0]["label"], "LEGO Batman 2: DC Super Heroes - Collector Pack")
+
+
+func test_dialogs_use_the_blades_theme() -> void:
+	var m := Modal.new()
+	add_child_autofree(m)
+	assert_true(m.theme != null and m.theme.has_stylebox("normal", "Button"))

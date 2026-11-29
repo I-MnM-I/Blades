@@ -98,3 +98,18 @@ func test_unchanged_fields_do_not_save() -> void:
 	blade.set_igdb("", "")
 	blade.set_emulator("psp", config.emulators["psp"])
 	assert_false(FileAccess.file_exists(Paths.config_path()))
+
+
+func test_controls_use_the_blades_theme_not_godot_defaults() -> void:
+	var t := blade.theme
+	assert_not_null(t, "System blade has a theme")
+	for type in ["Button", "LineEdit", "OptionButton"]:
+		assert_true(t.has_stylebox("normal", type), "%s has its own normal style" % type)
+	assert_true(t.has_stylebox("focus", "Button"), "Button has its own focus style")
+	assert_true(t.has_stylebox("slider", "HSlider"), "HSlider has its own track")
+
+
+func test_content_lines_up_with_the_blade_header() -> void:
+	# The header text starts at the left of the blade content, so settings must not add their own indent.
+	var margin := blade.get_child(0) as MarginContainer
+	assert_eq(margin.get_theme_constant("margin_left"), 0)

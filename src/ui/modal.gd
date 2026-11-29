@@ -5,8 +5,6 @@ extends Control
 
 signal closed
 
-const FONT_PATH := "res://assets/fonts/Exo2-Variable.ttf"
-
 var box := VBoxContainer.new()
 var panel := PanelContainer.new()
 var panel_width := 560.0
@@ -28,17 +26,13 @@ func _init() -> void:
 	sb.border_color = Color(1, 1, 1, 0.15)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(6)
-	sb.set_content_margin_all(22)
+	sb.set_content_margin_all(UiStyle.STEP * 3)
 	panel.add_theme_stylebox_override("panel", sb)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	add_child(panel)
-	box.add_theme_constant_override("separation", 10)
+	box.add_theme_constant_override("separation", int(UiStyle.STEP))
 	panel.add_child(box)
-	if ResourceLoader.exists(FONT_PATH):
-		var t := Theme.new()
-		t.default_font = load(FONT_PATH)
-		t.default_font_size = 18
-		theme = t
+	theme = UiStyle.make_theme(18)
 
 
 func open() -> void:

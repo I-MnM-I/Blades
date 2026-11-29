@@ -3,7 +3,6 @@ extends Node3D
 ## One 3D game case: a coloured shell with a plain header band and the cover on the front.
 ## Original design: no console logos or wordmarks anywhere.
 
-const FONT_PATH := "res://assets/fonts/Exo2-Variable.ttf"
 const SELECT_SCALE := 1.25
 const TWEEN_TIME := 0.3
 
@@ -196,12 +195,12 @@ func _show_placeholder() -> void:
 	_placeholder.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var bg := TextureRect.new()
 	var grad := Gradient.new()
-	grad.set_color(0, (st["band"] as Color).lightened(0.1))
-	grad.set_color(1, (st["shell"] as Color).darkened(0.35))
+	grad.set_color(0, (st["shell"] as Color).darkened(0.45))
+	grad.set_color(1, (st["shell"] as Color).darkened(0.65))
 	var gt := GradientTexture2D.new()
 	gt.gradient = grad
 	gt.fill_from = Vector2(0, 0)
-	gt.fill_to = Vector2(0.4, 1)
+	gt.fill_to = Vector2(0, 1)
 	gt.width = 270
 	gt.height = 360
 	bg.texture = gt
@@ -210,15 +209,13 @@ func _show_placeholder() -> void:
 	_placeholder_label = Label.new()
 	_placeholder_label.text = str(game.effective("title"))
 	_placeholder_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_placeholder_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_placeholder_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_placeholder_label.position = Vector2(16, 16)
-	_placeholder_label.size = Vector2(238, 328)
-	if ResourceLoader.exists(FONT_PATH):
-		_placeholder_label.add_theme_font_override("font", load(FONT_PATH))
-	_placeholder_label.add_theme_font_size_override("font_size", 34)
-	_placeholder_label.add_theme_color_override("font_color", Color.WHITE)
-	_placeholder_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+	_placeholder_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_placeholder_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_placeholder_label.position = Vector2(24, 24)
+	_placeholder_label.size = Vector2(222, 312)
+	_placeholder_label.add_theme_font_override("font", UiStyle.font(500))
+	_placeholder_label.add_theme_font_size_override("font_size", 30)
+	_placeholder_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.88))
 	_placeholder.add_child(_placeholder_label)
 	add_child(_placeholder)
 	_cover_mat.albedo_texture = _placeholder.get_texture()

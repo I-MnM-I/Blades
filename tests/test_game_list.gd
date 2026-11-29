@@ -114,3 +114,8 @@ func test_click_selects_and_double_click_plays() -> void:
 	click.double_click = true
 	l._gui_input(click)
 	assert_signal_emitted_with_parameters(l, "activated", [l.selected_game()])
+
+
+func test_rows_start_at_the_left_edge() -> void:
+	# No inset panel: the text sits just inside the bar, and the bar runs the list's full width.
+	assert_eq(GameList.TEXT_X, GameList.BAR_PAD)

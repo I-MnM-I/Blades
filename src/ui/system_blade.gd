@@ -6,7 +6,6 @@ extends ScrollContainer
 signal settings_changed
 
 const IGDB_HELP_URL := "https://api-docs.igdb.com/#getting-started"
-const FONT_PATH := "res://assets/fonts/Exo2-Variable.ttf"
 const EDITABLE_SYSTEMS := ["wii", "gamecube", "psp", "ds", "ps2", "ps1", "snes", "gba", "gb", "gbc", "n64", "nes", "genesis"]
 
 var config: Config
@@ -36,17 +35,16 @@ func setup(cfg: Config, rescan_fn: Callable) -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	if ResourceLoader.exists(FONT_PATH):
-		var t := Theme.new()
-		t.default_font = load(FONT_PATH)
-		t.default_font_size = 18
-		theme = t
+	theme = UiStyle.make_theme(18)
+	# No left indent: settings line up with the blade's heading. Room on the right for the scrollbar.
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 48)
+	margin.add_theme_constant_override("margin_left", 0)
+	margin.add_theme_constant_override("margin_right", int(UiStyle.STEP * 3))
+	margin.add_theme_constant_override("margin_top", int(UiStyle.STEP))
+	margin.add_theme_constant_override("margin_bottom", int(UiStyle.STEP * 3))
 	add_child(margin)
-	_box.add_theme_constant_override("separation", 10)
+	_box.add_theme_constant_override("separation", int(UiStyle.STEP))
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margin.add_child(_box)
 	_build()
@@ -125,6 +123,7 @@ func remove_root(kind: String, path: String) -> void:
 
 
 func rescan() -> void:
+	_status.visible = true
 	_status.text = "Scanning…"
 	var n: int = _rescan.call()
 	_status.text = "Found %d game%s" % [n, "" if n == 1 else "s"]
@@ -179,7 +178,8 @@ static func _tilde(p: String) -> String:
 
 func _build() -> void:
 	_button("Rescan for games", rescan)
-	_status.add_theme_color_override("font_color", Color(1, 1, 1, 0.7))
+	_status.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
+	_status.visible = false  # shown once there is something to say
 	_box.add_child(_status)
 
 	_heading("Covers and descriptions (IGDB)")
@@ -187,7 +187,7 @@ func _build() -> void:
 	_id.text = config.igdb_client_id
 	_secret.text = config.igdb_client_secret
 	for f in [_id, _secret]:
-		f.custom_minimum_size.y = 38
+		f.custom_minimum_size.y = 40
 		f.text_submitted.connect(func(_t): set_igdb(_id.text, _secret.text))
 		f.focus_exited.connect(func(): set_igdb(_id.text, _secret.text))
 		_box.add_child(f)
@@ -281,10 +281,11 @@ func _pick_folder(kind: String) -> void:
 func _heading(text: String) -> void:
 	var l := Label.new()
 	l.text = text
+	l.add_theme_font_override("font", UiStyle.font(600))
 	l.add_theme_font_size_override("font_size", 21)
 	if _box.get_child_count() > 0:
 		var gap := Control.new()
-		gap.custom_minimum_size.y = 12
+		gap.custom_minimum_size.y = UiStyle.STEP * 2
 		_box.add_child(gap)
 	_box.add_child(l)
 
@@ -293,7 +294,7 @@ func _note(text: String) -> void:
 	var l := Label.new()
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
+	l.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
 	l.add_theme_font_size_override("font_size", 15)
 	_box.add_child(l)
 
@@ -301,7 +302,7 @@ func _note(text: String) -> void:
 func _button(text: String, cb: Callable) -> void:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(260, 40)
+	b.custom_minimum_size = Vector2(240, 40)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	b.pressed.connect(cb)
 	_box.add_child(b)
@@ -311,9 +312,9 @@ func _labeled(label: String, field: Control) -> void:
 	var row := HBoxContainer.new()
 	var l := Label.new()
 	l.text = label
-	l.custom_minimum_size.x = 110
+	l.custom_minimum_size.x = 120
 	row.add_child(l)
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	field.custom_minimum_size.y = 36
+	field.custom_minimum_size.y = 40
 	row.add_child(field)
 	_box.add_child(row)

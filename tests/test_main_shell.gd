@@ -313,3 +313,16 @@ func test_list_icons_use_the_blade_colour() -> void:
 	var m := _main_with([_game("a", Game.PLATFORM_360), _game("p", Game.PLATFORM_PS3)])
 	m.go_to_blade(1, false)
 	assert_eq(m.view.list.tint, m.blades()[1].color)
+
+
+func test_opening_blade_swings_in_on_its_hinge() -> void:
+	var m := _main_with([_game("a", Game.PLATFORM_360), _game("p", Game.PLATFORM_PS3)])
+	var bl := m.blades()
+	m.go_to_blade(0, false)
+	assert_eq(bl[1].swing, 0.0)
+	m.go_to_blade(1)
+	assert_gt(bl[1].swing, 30.0, "starts turned away")
+	assert_eq(bl[1].scale.x, 1.0, "no squash: the swing is real perspective")
+	await wait_seconds(Main.SWING_TIME + 0.15)
+	assert_almost_eq(bl[1].swing, 0.0, 0.01, "ends flat")
+

@@ -4,6 +4,7 @@ extends Control
 ## between blades over a glowing backdrop.
 
 const SWING_TIME := 0.35
+const SWING_FROM := 70.0  # degrees a blade is turned away when it starts to open
 const MARGIN_Y := 24.0   # backdrop visible above and below the blades
 const TUCK := 18.0       # each blade slides this far under the next, like a fanned deck
 const GAME_HINTS := [["A", "play"], ["X", "options"], ["LB RB", "blades"]]
@@ -329,16 +330,13 @@ func _layout(animate: bool) -> void:
 			_tween.tween_property(b, "position", Vector2(x, MARGIN_Y), SWING_TIME)
 			_tween.tween_property(b, "size", Vector2(bw, h), SWING_TIME)
 			if opening:
-				# Swing open from the hinge edge like a page turning.
-				b.scale.x = 0.55
-				b.modulate.a = 0.5
-				_tween.tween_property(b, "scale:x", 1.0, SWING_TIME)
-				_tween.tween_property(b, "modulate:a", 1.0, SWING_TIME)
+				# Swing open on the hinge edge in perspective, like a door turning toward you.
+				b.swing = SWING_FROM
+				_tween.tween_property(b, "swing", 0.0, SWING_TIME)
 		else:
 			b.position = Vector2(x, MARGIN_Y)
 			b.size = Vector2(bw, h)
-			b.scale.x = 1.0
-			b.modulate.a = 1.0
+			b.swing = 0.0
 
 
 ## While a game runs or Blades isn't focused, controller input belongs to the game: ignore it.

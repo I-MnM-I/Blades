@@ -14,6 +14,8 @@ const TRAY_H := 34.0
 const HINT_H := 26.0
 const PAD_X := 24.0
 const SHADER := preload("res://assets/shaders/blade.gdshader")
+const SWING_SHADER := preload("res://assets/shaders/swing.gdshader")
+const FOCAL := 1400.0  # perspective camera distance for the swing, in pixels
 const TAB_INK := Color("#3b4048")  # label colour on a silver tab
 
 var title := ""
@@ -31,9 +33,19 @@ var depth := 0.0:
 	set(v):
 		depth = clampf(v, 0.0, 1.0)
 		_mat.set_shader_parameter("depth", depth)
+## How far the blade is turned away on its hinge, in degrees (0 = flat). Animated when a blade
+## opens.
+var swing := 0.0:
+	set(v):
+		swing = maxf(0.0, v)
+		_swing_mat.set_shader_parameter("angle", swing)
+		_update_swing_rect()
 ## Blade-specific UI goes in here.
 var content := Control.new()
 
+# Everything is drawn inside this group so the swing shader can turn it as one flat panel.
+var _group := CanvasGroup.new()
+var _swing_mat := ShaderMaterial.new()
 var _glass := ColorRect.new()
 var _mat := ShaderMaterial.new()
 var _shadow := TextureRect.new()
@@ -57,9 +69,34 @@ func _init(blade_title := "", blade_color := Color.GRAY) -> void:
 	_mat.set_shader_parameter("tint", color)
 	_mat.set_shader_parameter("tab_w", TAB_WIDTH)
 	_mat.set_shader_parameter("colour", 0.0)
+	_swing_mat.shader = SWING_SHADER
+	_swing_mat.set_shader_parameter("focal", FOCAL)
+	_group.material = _swing_mat
+
+
+## Where point `p` of a flat blade of `size` appears once swung `angle_deg` away on its left
+## hinge. Same maths as swing.gdshader (which applies the inverse).
+static func swing_point(p: Vector2, angle_deg: float, size: Vector2) -> Vector2:
+	var a := deg_to_rad(angle_deg)
+	var k := FOCAL / (FOCAL + p.x * sin(a))
+	var cy := size.y / 2.0
+	return Vector2(p.x * cos(a) * k, cy + (p.y - cy) * k)
+
+
+## The inverse of swing_point: which point of the flat blade shows at screen point `q`.
+static func unswing_point(q: Vector2, angle_deg: float, size: Vector2) -> Vector2:
+	var a := deg_to_rad(angle_deg)
+	var x := q.x * FOCAL / (FOCAL * cos(a) - q.x * sin(a))
+	var cy := size.y / 2.0
+	return Vector2(x, cy + (q.y - cy) * (FOCAL + x * sin(a)) / FOCAL)
+
+
+func swing_material() -> ShaderMaterial:
+	return _swing_mat
 
 
 func _ready() -> void:
+	add_child(_group)
 	# Soft shadow cast to the left onto the blade underneath.
 	var sg := Gradient.new()
 	sg.set_color(0, Color(0, 0, 0, 0))
@@ -70,33 +107,33 @@ func _ready() -> void:
 	_shadow.texture = st
 	_shadow.stretch_mode = TextureRect.STRETCH_SCALE
 	_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_shadow)
+	_group.add_child(_shadow)
 
 	_glass.material = _mat
 	_glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_glass)
+	_group.add_child(_glass)
 
 	_label.text = title.to_lower()
 	_style_label(_label, 20, 500)
 	_label.rotation_degrees = 90
-	add_child(_label)
+	_group.add_child(_label)
 
 	_heading.text = title
 	_style_label(_heading, 24, 500)
 	_glow(_heading)
-	add_child(_heading)
+	_group.add_child(_heading)
 	_style_label(_subheading, 16, 400)
 	_subheading.add_theme_color_override("font_color", Color(1, 1, 1, 0.78))
-	add_child(_subheading)
+	_group.add_child(_subheading)
 	_style_label(_clock, 18, 400)
 	_glow(_clock)
 	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_clock.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
-	add_child(_clock)
+	_group.add_child(_clock)
 	var timer := Timer.new()
 	timer.wait_time = 1.0
 	timer.timeout.connect(_tick)
-	add_child(timer)
+	_group.add_child(timer)
 	timer.start()
 	_tick()
 
@@ -122,16 +159,16 @@ func _ready() -> void:
 	_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	row.add_child(_status)
 	_tray.add_child(row)
-	add_child(_tray)
+	_group.add_child(_tray)
 	for box in [_left_hints, _right_hints]:
 		box.add_theme_constant_override("separation", 18)
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(box)
+		_group.add_child(box)
 	_right_hints.alignment = BoxContainer.ALIGNMENT_END
 
 	content.mouse_filter = Control.MOUSE_FILTER_PASS
 	content.clip_contents = true
-	add_child(content)
+	_group.add_child(content)
 	resized.connect(_relayout)
 	_relayout()
 	set_open(open)
@@ -251,6 +288,7 @@ func _relayout() -> void:
 	_glass.size = size
 	_mat.set_shader_parameter("rect_size", size)
 	_mat.set_shader_parameter("tuck", tuck)
+	_update_swing_rect()
 	_shadow.position = Vector2(-18, 6)
 	_shadow.size = Vector2(20, maxf(0.0, size.y - 12))
 	# Rotated label: reads top-to-bottom down the tab, near the top.
@@ -275,6 +313,18 @@ func _relayout() -> void:
 	_left_hints.size = Vector2(inner_w * 0.6, HINT_H)
 	_right_hints.position = Vector2(left + inner_w * 0.4, hy)
 	_right_hints.size = Vector2(inner_w * 0.6 - 6, HINT_H)
+
+
+## Tells the swing shader where the blade is on screen (it moves while blades slide).
+func _update_swing_rect() -> void:
+	_swing_mat.set_shader_parameter("rect_size", size)
+	if is_inside_tree():
+		_swing_mat.set_shader_parameter("rect_pos", get_global_transform_with_canvas().origin)
+
+
+func _process(_delta: float) -> void:
+	if swing > 0.0:
+		_update_swing_rect()
 
 
 func _gui_input(event: InputEvent) -> void:

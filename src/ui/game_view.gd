@@ -1,18 +1,20 @@
 class_name GameView
 extends Control
-## The inside of a game blade: the game list on the left, then the selected game's 3D case and
-## its details. One GameView is shared and moved into
+## The inside of a game blade: the framed game list on the left, and a framed preview on the
+## right with the selected game's 3D case and its details. One GameView is shared and moved into
 ## whichever game blade is open.
 
 const LIST_SHARE := 0.34   # share of the width used by the list
-const GAP := 32.0
-const CASE_SHARE := 0.48  # share of the space right of the list used by the case
+const GAP := 16.0
+const CASE_SHARE := 0.48  # share of the preview panel used by the case
+const INNER := 16.0       # padding inside the preview panel
 const TURN_IN_YAW := -40.0 # a new case turns in from this angle...
 const REST_YAW := -16.0    # ...and settles at this one, so it reads as a box
 
 var list := GameList.new()
 var details := DetailsPanel.new()
 
+var _preview := Panel.new()
 var _container := SubViewportContainer.new()
 var _viewport := SubViewport.new()
 var _camera := Camera3D.new()
@@ -23,6 +25,9 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(list)
+	_preview.add_theme_stylebox_override("panel", UiStyle.frame())
+	_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_preview)
 
 	_container.stretch = true
 	_container.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -110,13 +115,14 @@ func _relayout() -> void:
 	list.size = Vector2(lw, size.y)
 	var px := lw + GAP
 	var pw := maxf(0.0, size.x - px)
+	_preview.position = Vector2(px, 0)
+	_preview.size = Vector2(pw, size.y)
 	var cw := pw * CASE_SHARE
 	_container.position = Vector2(px, 0)
 	_container.size = Vector2(cw, size.y)
 	_frame_case(cw, size.y)
-	# Details start level with the first game in the list.
-	details.position = Vector2(px + cw + GAP, GameList.PAD)
-	var dsize := Vector2(maxf(0.0, pw - cw - GAP), size.y - GameList.PAD * 2)
+	details.position = Vector2(px + cw + INNER, INNER)
+	var dsize := Vector2(maxf(0.0, pw - cw - INNER * 2), size.y - INNER * 2)
 	details.size = dsize
 	# Wrapped labels measure themselves at the old width first; apply again once they've re-wrapped.
 	_fix_details_size.call_deferred(dsize)

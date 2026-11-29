@@ -116,6 +116,7 @@ func test_click_selects_and_double_click_plays() -> void:
 	assert_signal_emitted_with_parameters(l, "activated", [l.selected_game()])
 
 
-func test_rows_start_at_the_left_edge() -> void:
-	# No inset panel: the text sits just inside the bar, and the bar runs the list's full width.
-	assert_eq(GameList.TEXT_X, GameList.BAR_PAD)
+func test_rows_sit_inside_the_frame() -> void:
+	# Rows are inset from the frame, and the text is inset from the row.
+	assert_gt(GameList.INSET, 0.0)
+	assert_eq(GameList.TEXT_X, GameList.INSET + GameList.BAR_PAD)

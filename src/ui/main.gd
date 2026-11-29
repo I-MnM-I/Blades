@@ -78,6 +78,7 @@ func _ready() -> void:
 
 	view = GameView.new()
 	view.list.activated.connect(launch)
+	view.list.selection_changed.connect(func(_g): _update_status())
 	add_child(view)
 
 	options = OptionsMenu.new()
@@ -179,6 +180,7 @@ func _show_current() -> void:
 		return
 	var b := _blades[current_blade]
 	if b.title == "System":
+		b.set_status("")
 		view.visible = false
 		var sys := b.content.get_child(0) as SystemBlade
 		if sys and is_inside_tree():
@@ -189,6 +191,15 @@ func _show_current() -> void:
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	view.visible = true
 	view.show_games(games_for_blade(b.title))
+	_update_status()
+
+
+## The open blade's tray says what A will do.
+func _update_status() -> void:
+	if _blades.is_empty() or _blades[current_blade].title == "System":
+		return
+	var g := view.list.selected_game()
+	_blades[current_blade].set_status("Play %s" % g.effective("title") if g else "")
 
 
 func launch(game: Game) -> void:

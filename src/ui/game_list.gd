@@ -1,15 +1,16 @@
 class_name GameList
 extends Control
-## The games in a blade as a plain vertical menu. The selected row is a flat white bar with dark
-## text. Scrolls to keep the selection in view.
+## The games in a blade as a framed menu of row strips. The selected row lights up white with
+## dark text. Scrolls to keep the selection in view.
 
 signal selection_changed(game: Game)
 signal activated(game: Game)
 
 const ROW_H := 44.0
 const PAD := 8.0       # space above the first row and below the last
-const BAR_PAD := 12.0  # text inset inside the selection bar
-const TEXT_X := BAR_PAD
+const INSET := 8.0     # rows sit this far inside the frame
+const BAR_PAD := 12.0  # text inset inside a row
+const TEXT_X := INSET + BAR_PAD
 const FONT_SIZE := 20
 
 var selected_index := 0
@@ -20,14 +21,20 @@ var _games: Array[Game] = []
 var _font := UiStyle.font(400)
 var _bold := UiStyle.font(600)
 var _bar := StyleBoxFlat.new()
+var _strip := StyleBoxFlat.new()
+var _frame := UiStyle.frame()
 
 
 func _init() -> void:
 	clip_contents = true
 	focus_mode = Control.FOCUS_NONE
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_bar.bg_color = Color(1, 1, 1, 0.94)
+	_bar.bg_color = Color(1, 1, 1, 0.95)
 	_bar.set_corner_radius_all(4)
+	_bar.shadow_color = Color(1, 1, 1, 0.35)
+	_bar.shadow_size = 6
+	_strip.bg_color = Color(1, 1, 1, 0.08)
+	_strip.set_corner_radius_all(4)
 	resized.connect(func():
 		_scroll_into_view()
 		queue_redraw())
@@ -121,6 +128,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
+	draw_style_box(_frame, Rect2(Vector2.ZERO, size))
 	if _games.is_empty():
 		_text("No games here", Vector2(TEXT_X, PAD + ROW_H * 0.66), UiStyle.TEXT_DIM, _font)
 		return
@@ -132,9 +140,12 @@ func _draw() -> void:
 		var g := _games[i]
 		var y := PAD + r * ROW_H
 		var color := UiStyle.TEXT
+		var row := Rect2(Vector2(INSET, y + 2), Vector2(size.x - INSET * 2, ROW_H - 4))
 		if i == selected_index:
-			draw_style_box(_bar, Rect2(Vector2(0, y + 2), Vector2(size.x, ROW_H - 4)))
+			draw_style_box(_bar, row)
 			color = UiStyle.INK
+		else:
+			draw_style_box(_strip, row)
 		if g.missing or g.hidden:
 			color.a *= 0.55
 		_text(str(g.effective("title")), Vector2(TEXT_X, y + ROW_H * 0.66), color, _bold if i == selected_index else _font)
@@ -146,7 +157,7 @@ func _draw() -> void:
 
 
 func _text(t: String, at: Vector2, color: Color, font: Font) -> void:
-	var w := size.x - at.x - BAR_PAD
+	var w := size.x - at.x - TEXT_X
 	# Long titles end in an ellipsis instead of running off the panel.
 	if font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x > w:
 		while t.length() > 1 and font.get_string_size(t + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x > w:

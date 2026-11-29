@@ -43,6 +43,16 @@ static func box(bg: Color, border := Color(0, 0, 0, 0), radius := RADIUS) -> Sty
 	return sb
 
 
+## A framed inner panel, as used for the game list and the preview on a coloured blade.
+static func frame() -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0, 0, 0, 0.16)
+	sb.border_color = Color(1, 1, 1, 0.38)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(8)
+	return sb
+
+
 ## Theme for settings and dialogs: flat dark fields, a white fill for hover and focus.
 static func make_theme(font_size := 18) -> Theme:
 	var t := Theme.new()

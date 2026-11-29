@@ -259,7 +259,7 @@ func test_stick_sideways_switches_blade_once_per_push() -> void:
 func test_open_blade_header_and_hints() -> void:
 	var m := _main_with([_game("a", Game.PLATFORM_360), _game("b", Game.PLATFORM_360)])
 	var b := m.blades()[0]
-	assert_eq(b.heading_text(), "xbox 360")
+	assert_eq(b.heading_text(), "Xbox 360")
 	assert_eq(b.subheading_text(), "2 games")
 	assert_string_contains(b.hints_text(), "play")
 	assert_string_contains(m.blades()[1].hints_text(), "select")
@@ -271,3 +271,30 @@ func test_blades_overlap_like_a_deck() -> void:
 	m.go_to_blade(0, false)
 	assert_gt(bl[0].position.x + bl[0].size.x, bl[1].position.x)
 	assert_lt(bl[0].z_index, bl[1].z_index)
+
+
+func test_only_the_open_blade_is_coloured() -> void:
+	var m := _main_with([_game("a", Game.PLATFORM_360), _game("p", Game.PLATFORM_PS3)])
+	var bl := m.blades()
+	m.go_to_blade(0, false)
+	assert_eq(bl[0].colour_amount(), 1.0, "open blade in colour")
+	assert_eq(bl[1].colour_amount(), 0.0, "closed blade is silver")
+	m.go_to_blade(1, false)
+	assert_eq(bl[0].colour_amount(), 0.0)
+	assert_eq(bl[1].colour_amount(), 1.0)
+
+
+func test_tray_shows_play_and_follows_selection() -> void:
+	var m := _main_with([_game("a", Game.PLATFORM_360), _game("b", Game.PLATFORM_360)])
+	var b := m.blades()[0]
+	m.go_to_blade(0, false)
+	assert_eq(b.status_text(), "Play a")
+	m.view.list.select(1)
+	assert_eq(b.status_text(), "Play b")
+
+
+func test_system_tray_has_no_play_line() -> void:
+	var m := _main_with([_game("a", Game.PLATFORM_360)])
+	var sys := m.blades()[m.blades().size() - 1]
+	assert_eq(sys.title, "System")
+	assert_eq(sys.status_text(), "")

@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://o2wfgkvhj05j"
-path="res://.godot/imported/Exo2-Variable.ttf-1de4a061e2cd61e442db3c883c20578d.fontdata"
+uid="uid://bi70fh8q6pe3s"
+path="res://.godot/imported/Signika-Variable.ttf-3073decb632efd90c080fa9f7bf04e95.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/Exo2-Variable.ttf"
-dest_files=["res://.godot/imported/Exo2-Variable.ttf-1de4a061e2cd61e442db3c883c20578d.fontdata"]
+source_file="res://assets/fonts/Signika-Variable.ttf"
+dest_files=["res://.godot/imported/Signika-Variable.ttf-3073decb632efd90c080fa9f7bf04e95.fontdata"]
 
 [params]
 

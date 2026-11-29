@@ -7,14 +7,15 @@ extends Control
 signal selection_changed(game: Game)
 signal activated(game: Game)
 
-const ROW_H := 46.0
+const ROW_H := 52.0
 const PAD := 8.0       # space above the first row and below the last
 const INSET := 8.0     # rows sit this far inside the frame
 const BAR_PAD := 8.0   # icon inset inside a row
 const ICON_W := 26.0
 const ICON_GAP := 12.0
 const TEXT_X := INSET + BAR_PAD + ICON_W + ICON_GAP
-const FONT_SIZE := 18
+const FONT_SIZE := 17
+const SUB_SIZE := 13
 
 ## Blade colour, used for the mini case drawn when a game has no cover yet.
 var tint := Color.GRAY:
@@ -32,6 +33,7 @@ var _bar := StyleBoxFlat.new()
 var _strip := StyleBoxFlat.new()
 var _gloss := StyleBoxFlat.new()
 var _icons := {}  # game id -> cover texture, or null when there is none
+var _subs := {}   # game id -> "Developer · year", or ""
 
 
 func _init() -> void:
@@ -73,9 +75,24 @@ func icon_for(i: int) -> Texture2D:
 	return _icons[id]
 
 
-## A cover arrived for game `id`: load it next time the row is drawn.
+## Second line for row `i`: developer and year when known, else "". Cached.
+func subtitle_for(i: int) -> String:
+	var id := _games[i].id
+	if not _subs.has(id):
+		var meta := Fetcher.load_meta(id)
+		var parts := PackedStringArray()
+		if str(meta.get("developer", "")) != "":
+			parts.append(str(meta["developer"]))
+		if int(meta.get("first_release_year", 0)) > 0:
+			parts.append(str(int(meta["first_release_year"])))
+		_subs[id] = " · ".join(parts)
+	return _subs[id]
+
+
+## A cover or description arrived for game `id`: reload its icon and second line.
 func refresh_icon(id: String) -> void:
 	_icons.erase(id)
+	_subs.erase(id)
 	queue_redraw()
 
 
@@ -179,7 +196,12 @@ func _draw() -> void:
 		_draw_icon(i, Rect2(Vector2(INSET + BAR_PAD, y + 7), Vector2(ICON_W, ROW_H - 14)))
 		if g.missing or g.hidden:
 			color.a *= 0.55
-		_text(str(g.effective("title")), Vector2(TEXT_X, y + ROW_H * 0.66), color, _bold if i == selected_index else _font)
+		var sub := subtitle_for(i)
+		var title_y := y + (ROW_H * 0.46 if sub != "" else ROW_H * 0.62)
+		_text(str(g.effective("title")), Vector2(TEXT_X, title_y), color, _bold if i == selected_index else _font)
+		if sub != "":
+			var sc := Color(color, color.a * 0.7)
+			_text(sub, Vector2(TEXT_X, y + ROW_H * 0.78), sc, _font, SUB_SIZE)
 	# Small arrows when there is more above or below.
 	if top_row > 0:
 		_arrow(PAD * 0.5, true)
@@ -198,16 +220,16 @@ func _draw_icon(i: int, r: Rect2) -> void:
 	draw_rect(r, Color(1, 1, 1, 0.55), false, 1.0)
 
 
-func _text(t: String, at: Vector2, color: Color, font: Font) -> void:
-	var w := size.x - at.x - TEXT_X
+func _text(t: String, at: Vector2, color: Color, font: Font, fs := FONT_SIZE) -> void:
+	var w := size.x - at.x - INSET - BAR_PAD
 	# Long titles end in an ellipsis instead of running off the panel.
-	if font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x > w:
-		while t.length() > 1 and font.get_string_size(t + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x > w:
+	if font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
+		while t.length() > 1 and font.get_string_size(t + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
 			t = t.left(-1)
 		t = t.strip_edges() + "…"
 	if color.v > 0.5:
-		draw_string_outline(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, 5, Color(1, 1, 1, 0.08))
-	draw_string(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, color)
+		draw_string_outline(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(1, 1, 1, 0.08))
+	draw_string(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color)
 
 
 func _arrow(y: float, up: bool) -> void:

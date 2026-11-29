@@ -102,7 +102,7 @@ Everything you change per game (title, platform, launch command, hidden) is kept
 ## Credits
 
 - Game data and covers: [IGDB](https://www.igdb.com) (downloaded by each user; none included).
-- Font: Exo 2 by Natanael Gama (SIL Open Font License).
+- Font: Signika by The Signika Project Authors (SIL Open Font License).
 - Tests: [GUT](https://github.com/bitwes/Gut) (MIT).
 - UI sounds, cases and icon: original, made for Blades. See `assets/CREDITS.md`.
 

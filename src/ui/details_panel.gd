@@ -43,14 +43,18 @@ func _init() -> void:
 		l.add_theme_color_override("font_color", UiStyle.TEXT)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title.add_theme_font_override("font", UiStyle.font(600))
-	_title.add_theme_font_size_override("font_size", 30)
-	_subtitle.add_theme_font_size_override("font_size", 17)
+	_title.add_theme_font_size_override("font_size", 24)
+	_title.add_theme_color_override("font_shadow_color", Color(1, 1, 1, 0.2))
+	_title.add_theme_constant_override("shadow_offset_x", 0)
+	_title.add_theme_constant_override("shadow_offset_y", 0)
+	_title.add_theme_constant_override("shadow_outline_size", 6)
+	_subtitle.add_theme_font_size_override("font_size", 15)
 	_subtitle.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
-	_stats.add_theme_font_size_override("font_size", 16)
+	_stats.add_theme_font_size_override("font_size", 14)
 	_stats.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
 	_summary.add_theme_font_override("normal_font", UiStyle.font(400))
-	_summary.add_theme_font_size_override("normal_font_size", 17)
-	_summary.add_theme_constant_override("line_separation", 4)
+	_summary.add_theme_font_size_override("normal_font_size", 15)
+	_summary.add_theme_constant_override("line_separation", 3)
 	_summary.add_theme_color_override("default_color", Color(1, 1, 1, 0.82))
 	_summary.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_summary.scroll_active = true
@@ -73,7 +77,7 @@ func show_game(game: Game, meta: Dictionary) -> void:
 	_title.text = str(game.overrides["title"]) if game.overrides.has("title") else (name if name != "" else game.title)
 	var parts := PackedStringArray()
 	if int(meta.get("first_release_year", 0)) > 0:
-		parts.append(str(meta["first_release_year"]))
+		parts.append(str(int(meta["first_release_year"])))
 	if str(meta.get("developer", "")) != "":
 		parts.append(str(meta["developer"]))
 	_subtitle.text = " · ".join(parts)

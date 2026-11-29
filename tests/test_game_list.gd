@@ -124,3 +124,17 @@ func test_rows_sit_inside_the_frame_with_room_for_an_icon() -> void:
 func test_icon_is_null_without_a_cover() -> void:
 	var l := _list(2)
 	assert_null(l.icon_for(0), "no cover downloaded: a mini case is drawn instead")
+
+
+func test_second_line_shows_developer_and_year() -> void:
+	var base := FakeTree.temp_base("list_meta")
+	FakeTree.remove(base)
+	DirAccess.make_dir_recursive_absolute(base)
+	Paths.override_dir = base
+	DirAccess.make_dir_recursive_absolute(Paths.cache_dir("g1"))
+	AtomicFile.save_json(Paths.cache_dir("g1") + "/meta.json", {"developer": "Some Studio", "first_release_year": 2005})
+	var l := _list(3)
+	assert_eq(l.subtitle_for(1), "Some Studio · 2005")
+	assert_eq(l.subtitle_for(0), "", "nothing known: no second line")
+	FakeTree.remove(base)
+	Paths.override_dir = ""

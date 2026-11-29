@@ -2,7 +2,7 @@ class_name UiStyle
 ## Shared look for the dashboard: one font, one spacing step, one corner radius and one theme
 ## for every standard control, so nothing falls back to Godot's default widgets.
 
-const FONT_PATH := "res://assets/fonts/Exo2-Variable.ttf"
+const FONT_PATH := "res://assets/fonts/Signika-Variable.ttf"
 const STEP := 8.0      # spacing grid
 const RADIUS := 6      # corners on controls
 const INK := Color("#15181d")              # dark text on light fills

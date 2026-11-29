@@ -91,3 +91,11 @@ func test_missing_game_says_so_even_without_history() -> void:
 	g.missing = true
 	p.show_game(g, {})
 	assert_eq(p.stats_text(), "Files not found")
+
+
+func test_year_from_json_has_no_decimal() -> void:
+	# Years read back from meta.json are floats.
+	var p := DetailsPanel.new()
+	add_child_autofree(p)
+	p.show_game(_games(1)[0], {"first_release_year": 2005.0, "developer": "Studio"})
+	assert_eq(p.subtitle_text(), "2005 · Studio")

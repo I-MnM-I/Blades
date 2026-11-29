@@ -1,16 +1,17 @@
 class_name Blade
 extends Control
-## One blade. Closed, it is a silver tab with its name written up the edge. Open, it turns its
-## own colour and shows a title strip (name, game count, clock), its content and a tray along
-## the bottom with what A will do and the button hints.
+## One blade. Closed, it is a chrome tab with its name written down the edge. Open, it turns its
+## own colour and shows its name, game count and clock, its content, a tray saying what A will
+## do, and button hints in the bottom corners.
 
 signal tab_pressed(blade: Blade)
 
 const TAB_WIDTH := 46.0
-const STRIP_H := 52.0   # title strip
-const HEADER_H := 68.0  # strip plus the gap under it
-const FOOTER_H := 64.0  # tray plus its margins
-const TRAY_H := 40.0
+const STRIP_H := 62.0   # title area (below the top bezel)
+const HEADER_H := 72.0  # title area plus the gap under it
+const FOOTER_H := 96.0  # tray, hints and the bottom bezel
+const TRAY_H := 34.0
+const HINT_H := 26.0
 const PAD_X := 24.0
 const SHADER := preload("res://assets/shaders/blade.gdshader")
 const TAB_INK := Color("#3b4048")  # label colour on a silver tab
@@ -25,6 +26,11 @@ var tuck := 0.0:
 		tuck = v
 		if is_inside_tree():
 			_relayout()
+## How far this tab sits from the open blade, 0..1: further tabs are shaded darker.
+var depth := 0.0:
+	set(v):
+		depth = clampf(v, 0.0, 1.0)
+		_mat.set_shader_parameter("depth", depth)
 ## Blade-specific UI goes in here.
 var content := Control.new()
 
@@ -37,7 +43,9 @@ var _subheading := Label.new()
 var _clock := Label.new()
 var _tray := PanelContainer.new()
 var _status := Label.new()
-var _hint_row := HBoxContainer.new()
+var _play := PlayIcon.new()
+var _left_hints := HBoxContainer.new()
+var _right_hints := HBoxContainer.new()
 var _hints: Array = []
 
 
@@ -74,14 +82,14 @@ func _ready() -> void:
 	add_child(_label)
 
 	_heading.text = title
-	_style_label(_heading, 26, 500)
-	_heading.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.25))
-	_heading.add_theme_constant_override("shadow_offset_y", 1)
+	_style_label(_heading, 24, 500)
+	_glow(_heading)
 	add_child(_heading)
-	_style_label(_subheading, 17, 400)
-	_subheading.add_theme_color_override("font_color", Color(1, 1, 1, 0.72))
+	_style_label(_subheading, 16, 400)
+	_subheading.add_theme_color_override("font_color", Color(1, 1, 1, 0.78))
 	add_child(_subheading)
-	_style_label(_clock, 20, 400)
+	_style_label(_clock, 18, 400)
+	_glow(_clock)
 	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_clock.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
 	add_child(_clock)
@@ -92,29 +100,34 @@ func _ready() -> void:
 	timer.start()
 	_tick()
 
-	# Tray: a rounded bar along the bottom.
+	# Tray: a rounded bar along the bottom with a play icon and what A will do.
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0, 0, 0, 0.28)
-	sb.border_color = Color(1, 1, 1, 0.35)
+	sb.bg_color = Color(0, 0, 0, 0.30)
+	sb.border_color = Color(1, 1, 1, 0.45)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(int(TRAY_H / 2))
-	sb.content_margin_left = 18
-	sb.content_margin_right = 10
+	sb.content_margin_left = 4
+	sb.content_margin_right = 14
 	_tray.add_theme_stylebox_override("panel", sb)
 	_tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_style_label(_status, 17, 500)
+	row.add_child(_play)
+	_style_label(_status, 16, 500)
+	_glow(_status)
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_status.clip_text = true
 	_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	row.add_child(_status)
-	_hint_row.add_theme_constant_override("separation", 20)
-	_hint_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(_hint_row)
 	_tray.add_child(row)
 	add_child(_tray)
+	for box in [_left_hints, _right_hints]:
+		box.add_theme_constant_override("separation", 18)
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(box)
+	_right_hints.alignment = BoxContainer.ALIGNMENT_END
 
 	content.mouse_filter = Control.MOUSE_FILTER_PASS
 	content.clip_contents = true
@@ -128,10 +141,9 @@ func _ready() -> void:
 func set_open(value: bool) -> void:
 	open = value
 	_mat.set_shader_parameter("colour", 1.0 if value else 0.0)
-	_mat.set_shader_parameter("header_h", STRIP_H if value else -10.0)
 	if not is_inside_tree():
 		return
-	for n in [content, _heading, _subheading, _clock, _tray]:
+	for n in [content, _heading, _subheading, _clock, _tray, _left_hints, _right_hints]:
 		n.visible = value
 	# Dark name on silver; white on the open blade's coloured hinge.
 	_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.8) if value else TAB_INK)
@@ -150,12 +162,14 @@ func set_subheading(text: String) -> void:
 		_relayout()
 
 
-## What A does right now, shown at the left of the tray, e.g. "Play Halo". Empty hides it.
+## What A does right now, shown in the tray, e.g. "Play: Halo". Empty hides the tray.
 func set_status(text: String) -> void:
 	_status.text = text
+	_tray.modulate.a = 1.0 if text != "" else 0.0
 
 
-## Button hints for the tray: [["A", "play"], ["X", "options"], ...].
+## Button hints: [["A", "play"], ["X", "options"], ...]. A goes in the bottom-right corner,
+## the rest in the bottom-left.
 func set_hints(hints: Array) -> void:
 	_hints = hints.duplicate(true)
 	if is_inside_tree():
@@ -175,10 +189,30 @@ func status_text() -> String:
 
 
 func hints_text() -> String:
+	return _join(_hints)
+
+
+func left_hints_text() -> String:
+	return _join(_hints.filter(func(h): return h[0] != "A"))
+
+
+func right_hints_text() -> String:
+	return _join(_hints.filter(func(h): return h[0] == "A"))
+
+
+static func _join(hints: Array) -> String:
 	var parts := PackedStringArray()
-	for h in _hints:
+	for h in hints:
 		parts.append("%s %s" % [h[0], h[1]])
 	return "  ".join(parts)
+
+
+## A soft light glow around white text, like the dashboard's lettering.
+static func _glow(l: Label) -> void:
+	l.add_theme_color_override("font_shadow_color", Color(1, 1, 1, 0.22))
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", 0)
+	l.add_theme_constant_override("shadow_outline_size", 6)
 
 
 func _style_label(l: Label, size_px: int, weight: int) -> void:
@@ -194,49 +228,29 @@ func _tick() -> void:
 
 
 func _build_hints() -> void:
-	for c in _hint_row.get_children():
-		c.queue_free()
+	for box in [_left_hints, _right_hints]:
+		for c in box.get_children():
+			c.queue_free()
 	for h in _hints:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		for k in str(h[0]).split(" "):
-			row.add_child(_badge(k))
+			row.add_child(ButtonGlyph.new(k))
 		var l := Label.new()
 		l.text = str(h[1])
-		_style_label(l, 16, 400)
-		l.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
+		_style_label(l, 15, 500)
+		_glow(l)
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(l)
-		_hint_row.add_child(row)
-
-
-## A round (or pill-shaped, for two letters) white badge with a dark letter.
-func _badge(letter: String) -> Control:
-	var p := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(1, 1, 1, 0.92)
-	sb.set_corner_radius_all(12)
-	sb.content_margin_left = 6 if letter.length() > 1 else 0
-	sb.content_margin_right = sb.content_margin_left
-	p.add_theme_stylebox_override("panel", sb)
-	p.custom_minimum_size = Vector2(24, 24)
-	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := Label.new()
-	l.text = letter
-	_style_label(l, 13, 700)
-	l.add_theme_color_override("font_color", UiStyle.INK)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	p.add_child(l)
-	return p
+		(_right_hints if h[0] == "A" else _left_hints).add_child(row)
 
 
 func _relayout() -> void:
 	_glass.position = Vector2.ZERO
 	_glass.size = size
 	_mat.set_shader_parameter("rect_size", size)
+	_mat.set_shader_parameter("tuck", tuck)
 	_shadow.position = Vector2(-18, 6)
 	_shadow.size = Vector2(20, maxf(0.0, size.y - 12))
 	# Rotated label: reads top-to-bottom down the tab, near the top.
@@ -244,17 +258,23 @@ func _relayout() -> void:
 	var left := TAB_WIDTH + PAD_X * 0.5
 	var inner_w := maxf(0.0, size.x - tuck - left - PAD_X)
 	var hs := _heading.get_minimum_size()
-	_heading.position = Vector2(left, (STRIP_H - hs.y) / 2.0)
+	_heading.position = Vector2(left + 4, 16 + (STRIP_H - 16 - hs.y) / 2.0)
 	_heading.size = hs
 	var ss := _subheading.get_minimum_size()
-	_subheading.position = Vector2(left + hs.x + 14, (STRIP_H - ss.y) / 2.0 + 2)
+	_subheading.position = Vector2(left + 4 + hs.x + 14, 16 + (STRIP_H - 16 - ss.y) / 2.0 + 2)
 	_subheading.size = ss
-	_clock.position = Vector2(left + inner_w * 0.7, (STRIP_H - 28) / 2.0)
+	_clock.position = Vector2(left + inner_w * 0.7 - 4, 16 + (STRIP_H - 16 - 28) / 2.0)
 	_clock.size = Vector2(inner_w * 0.3, 28)
 	content.position = Vector2(left, HEADER_H)
 	content.size = Vector2(inner_w, maxf(0.0, size.y - HEADER_H - FOOTER_H))
-	_tray.position = Vector2(left, size.y - FOOTER_H + (FOOTER_H - TRAY_H) / 2.0)
+	var fy := size.y - FOOTER_H
+	_tray.position = Vector2(left, fy + 6)
 	_tray.size = Vector2(inner_w, TRAY_H)
+	var hy := fy + 6 + TRAY_H + 6
+	_left_hints.position = Vector2(left + 6, hy)
+	_left_hints.size = Vector2(inner_w * 0.6, HINT_H)
+	_right_hints.position = Vector2(left + inner_w * 0.4, hy)
+	_right_hints.size = Vector2(inner_w * 0.6 - 6, HINT_H)
 
 
 func _gui_input(event: InputEvent) -> void:

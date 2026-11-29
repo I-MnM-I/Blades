@@ -1,18 +1,26 @@
 class_name GameList
 extends Control
-## The games in a blade as a framed menu of row strips. The selected row lights up white with
-## dark text. Scrolls to keep the selection in view.
+## The games in a blade as a sunken panel of rows, each with a small cover (or a mini case in the
+## blade's colour). The selected row is a glowing white pill with dark text. Scrolls to keep the
+## selection in view.
 
 signal selection_changed(game: Game)
 signal activated(game: Game)
 
-const ROW_H := 44.0
+const ROW_H := 46.0
 const PAD := 8.0       # space above the first row and below the last
 const INSET := 8.0     # rows sit this far inside the frame
-const BAR_PAD := 12.0  # text inset inside a row
-const TEXT_X := INSET + BAR_PAD
-const FONT_SIZE := 20
+const BAR_PAD := 8.0   # icon inset inside a row
+const ICON_W := 26.0
+const ICON_GAP := 12.0
+const TEXT_X := INSET + BAR_PAD + ICON_W + ICON_GAP
+const FONT_SIZE := 18
 
+## Blade colour, used for the mini case drawn when a game has no cover yet.
+var tint := Color.GRAY:
+	set(v):
+		tint = v
+		queue_redraw()
 var selected_index := 0
 ## First row shown at the top of the panel.
 var top_row := 0
@@ -22,18 +30,23 @@ var _font := UiStyle.font(400)
 var _bold := UiStyle.font(600)
 var _bar := StyleBoxFlat.new()
 var _strip := StyleBoxFlat.new()
-var _frame := UiStyle.frame()
+var _gloss := StyleBoxFlat.new()
+var _icons := {}  # game id -> cover texture, or null when there is none
 
 
 func _init() -> void:
 	clip_contents = true
 	focus_mode = Control.FOCUS_NONE
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_bar.bg_color = Color(1, 1, 1, 0.95)
-	_bar.set_corner_radius_all(4)
-	_bar.shadow_color = Color(1, 1, 1, 0.35)
-	_bar.shadow_size = 6
-	_strip.bg_color = Color(1, 1, 1, 0.08)
+	_bar.bg_color = Color(0.93, 0.96, 0.98)
+	_bar.set_corner_radius_all(int(ROW_H / 2 - 3))
+	_bar.border_color = Color(1, 1, 1)
+	_bar.set_border_width_all(1)
+	_bar.shadow_color = Color(1, 1, 1, 0.45)
+	_bar.shadow_size = 10
+	_gloss.bg_color = Color(1, 1, 1, 0.7)
+	_gloss.set_corner_radius_all(int(ROW_H / 2 - 6))
+	_strip.bg_color = Color(1, 1, 1, 0.05)
 	_strip.set_corner_radius_all(4)
 	resized.connect(func():
 		_scroll_into_view()
@@ -49,6 +62,20 @@ func show_games(games: Array[Game]) -> void:
 		if _games[i].id == keep_id:
 			selected_index = i
 	_scroll_into_view()
+	queue_redraw()
+
+
+## The downloaded cover for row `i`, or null (a mini case is drawn instead). Cached.
+func icon_for(i: int) -> Texture2D:
+	var id := _games[i].id
+	if not _icons.has(id):
+		_icons[id] = Fetcher.load_cover(id)
+	return _icons[id]
+
+
+## A cover arrived for game `id`: load it next time the row is drawn.
+func refresh_icon(id: String) -> void:
+	_icons.erase(id)
 	queue_redraw()
 
 
@@ -128,7 +155,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	draw_style_box(_frame, Rect2(Vector2.ZERO, size))
+	UiStyle.draw_panel(self, Rect2(Vector2.ZERO, size))
 	if _games.is_empty():
 		_text("No games here", Vector2(TEXT_X, PAD + ROW_H * 0.66), UiStyle.TEXT_DIM, _font)
 		return
@@ -140,12 +167,16 @@ func _draw() -> void:
 		var g := _games[i]
 		var y := PAD + r * ROW_H
 		var color := UiStyle.TEXT
-		var row := Rect2(Vector2(INSET, y + 2), Vector2(size.x - INSET * 2, ROW_H - 4))
+		var row := Rect2(Vector2(INSET, y + 3), Vector2(size.x - INSET * 2, ROW_H - 6))
 		if i == selected_index:
 			draw_style_box(_bar, row)
+			draw_style_box(_gloss, Rect2(row.position + Vector2(6, 2), Vector2(row.size.x - 12, row.size.y * 0.42)))
 			color = UiStyle.INK
 		else:
 			draw_style_box(_strip, row)
+			if r > 0:
+				draw_line(Vector2(INSET + 6, y + 1), Vector2(size.x - INSET - 6, y + 1), Color(1, 1, 1, 0.10))
+		_draw_icon(i, Rect2(Vector2(INSET + BAR_PAD, y + 7), Vector2(ICON_W, ROW_H - 14)))
 		if g.missing or g.hidden:
 			color.a *= 0.55
 		_text(str(g.effective("title")), Vector2(TEXT_X, y + ROW_H * 0.66), color, _bold if i == selected_index else _font)
@@ -156,6 +187,17 @@ func _draw() -> void:
 		_arrow(size.y - PAD * 0.5, false)
 
 
+func _draw_icon(i: int, r: Rect2) -> void:
+	var tex := icon_for(i)
+	if tex:
+		draw_texture_rect(tex, r, false)
+	else:
+		# Mini case: the blade's colour with a light band across the top.
+		draw_rect(r, tint.darkened(0.35))
+		draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * 0.18)), tint.lightened(0.35))
+	draw_rect(r, Color(1, 1, 1, 0.55), false, 1.0)
+
+
 func _text(t: String, at: Vector2, color: Color, font: Font) -> void:
 	var w := size.x - at.x - TEXT_X
 	# Long titles end in an ellipsis instead of running off the panel.
@@ -163,6 +205,8 @@ func _text(t: String, at: Vector2, color: Color, font: Font) -> void:
 		while t.length() > 1 and font.get_string_size(t + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x > w:
 			t = t.left(-1)
 		t = t.strip_edges() + "…"
+	if color.v > 0.5:
+		draw_string_outline(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, 5, Color(1, 1, 1, 0.08))
 	draw_string(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, color)
 
 

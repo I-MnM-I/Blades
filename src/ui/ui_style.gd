@@ -43,14 +43,23 @@ static func box(bg: Color, border := Color(0, 0, 0, 0), radius := RADIUS) -> Sty
 	return sb
 
 
-## A framed inner panel, as used for the game list and the preview on a coloured blade.
-static func frame() -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0, 0, 0, 0.16)
-	sb.border_color = Color(1, 1, 1, 0.38)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(8)
-	return sb
+## Draws a sunken, bevelled panel: a dark glassy fill, a shadow
+## line inside the top edge, a highlight inside the bottom edge and a light outline.
+static func draw_panel(ci: CanvasItem, r: Rect2, radius := 8) -> void:
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0, 0, 0, 0.24)
+	fill.set_corner_radius_all(radius)
+	ci.draw_style_box(fill, r)
+	var x0 := r.position.x + radius
+	var x1 := r.end.x - radius
+	ci.draw_line(Vector2(x0, r.position.y + 1.5), Vector2(x1, r.position.y + 1.5), Color(0, 0, 0, 0.35), 2.0)
+	ci.draw_line(Vector2(x0, r.end.y - 1.5), Vector2(x1, r.end.y - 1.5), Color(1, 1, 1, 0.45), 1.0)
+	var edge := StyleBoxFlat.new()
+	edge.draw_center = false
+	edge.border_color = Color(1, 1, 1, 0.32)
+	edge.set_border_width_all(1)
+	edge.set_corner_radius_all(radius)
+	ci.draw_style_box(edge, r)
 
 
 ## Theme for settings and dialogs: flat dark fields, a white fill for hover and focus.

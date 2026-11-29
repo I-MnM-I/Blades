@@ -288,9 +288,9 @@ func test_tray_shows_play_and_follows_selection() -> void:
 	var m := _main_with([_game("a", Game.PLATFORM_360), _game("b", Game.PLATFORM_360)])
 	var b := m.blades()[0]
 	m.go_to_blade(0, false)
-	assert_eq(b.status_text(), "Play a")
+	assert_eq(b.status_text(), "Play: a")
 	m.view.list.select(1)
-	assert_eq(b.status_text(), "Play b")
+	assert_eq(b.status_text(), "Play: b")
 
 
 func test_system_tray_has_no_play_line() -> void:
@@ -298,3 +298,18 @@ func test_system_tray_has_no_play_line() -> void:
 	var sys := m.blades()[m.blades().size() - 1]
 	assert_eq(sys.title, "System")
 	assert_eq(sys.status_text(), "")
+
+
+func test_tabs_darken_toward_the_screen_edge() -> void:
+	var m := _main_with([_game("a", Game.PLATFORM_360), _game("p", Game.PLATFORM_PS3)])
+	var bl := m.blades()
+	m.go_to_blade(0, false)
+	assert_eq(bl[0].depth, 0.0, "open blade is not shaded")
+	assert_gt(bl[1].depth, 0.0)
+	assert_gt(bl[2].depth, bl[1].depth, "further from the open blade is darker")
+
+
+func test_list_icons_use_the_blade_colour() -> void:
+	var m := _main_with([_game("a", Game.PLATFORM_360), _game("p", Game.PLATFORM_PS3)])
+	m.go_to_blade(1, false)
+	assert_eq(m.view.list.tint, m.blades()[1].color)

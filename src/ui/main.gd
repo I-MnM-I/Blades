@@ -190,6 +190,7 @@ func _show_current() -> void:
 		view.reparent(b.content, false)
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	view.visible = true
+	view.list.tint = b.color
 	view.show_games(games_for_blade(b.title))
 	_update_status()
 
@@ -199,7 +200,7 @@ func _update_status() -> void:
 	if _blades.is_empty() or _blades[current_blade].title == "System":
 		return
 	var g := view.list.selected_game()
-	_blades[current_blade].set_status("Play %s" % g.effective("title") if g else "")
+	_blades[current_blade].set_status("Play: %s" % g.effective("title") if g else "")
 
 
 func launch(game: Game) -> void:
@@ -322,6 +323,7 @@ func _layout(animate: bool) -> void:
 		b.open = i == current_blade
 		b.tuck = 0.0 if last else TUCK
 		b.z_index = i  # each blade lies on the one before it
+		b.depth = clampf(absf(i - current_blade) / 4.0, 0.0, 1.0) if i != current_blade else 0.0
 		b.pivot_offset = Vector2(0, h / 2.0)
 		if animate:
 			_tween.tween_property(b, "position", Vector2(x, MARGIN_Y), SWING_TIME)

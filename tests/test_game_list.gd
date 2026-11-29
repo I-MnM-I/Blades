@@ -116,7 +116,11 @@ func test_click_selects_and_double_click_plays() -> void:
 	assert_signal_emitted_with_parameters(l, "activated", [l.selected_game()])
 
 
-func test_rows_sit_inside_the_frame() -> void:
-	# Rows are inset from the frame, and the text is inset from the row.
+func test_rows_sit_inside_the_frame_with_room_for_an_icon() -> void:
 	assert_gt(GameList.INSET, 0.0)
-	assert_eq(GameList.TEXT_X, GameList.INSET + GameList.BAR_PAD)
+	assert_eq(GameList.TEXT_X, GameList.INSET + GameList.BAR_PAD + GameList.ICON_W + GameList.ICON_GAP)
+
+
+func test_icon_is_null_without_a_cover() -> void:
+	var l := _list(2)
+	assert_null(l.icon_for(0), "no cover downloaded: a mini case is drawn instead")

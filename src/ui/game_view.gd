@@ -14,7 +14,7 @@ const REST_YAW := -16.0    # ...and settles at this one, so it reads as a box
 var list := GameList.new()
 var details := DetailsPanel.new()
 
-var _preview := Panel.new()
+var _preview := BevelPanel.new()
 var _container := SubViewportContainer.new()
 var _viewport := SubViewport.new()
 var _camera := Camera3D.new()
@@ -25,8 +25,6 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(list)
-	_preview.add_theme_stylebox_override("panel", UiStyle.frame())
-	_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_preview)
 
 	_container.stretch = true
@@ -79,6 +77,7 @@ func shown_case() -> GameCase:
 
 ## A cover or description arrived for game `id`.
 func on_meta_ready(id: String) -> void:
+	list.refresh_icon(id)
 	var g := list.selected_game()
 	if g == null or g.id != id:
 		return
